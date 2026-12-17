@@ -813,7 +813,7 @@
       setMain(
         '<section class="ad-card"><h2>חסימה מהירה</h2><p class="ad-hint">לחיצה אחת חוסמת ימים שלמים. אפשר לבטל מיד מההודעה שמופיעה למטה.</p><div class="ad-presets">' +
         presets.map(function (p, i) { return '<button class="ad-btn ghost" type="button" data-preset="' + i + '">' + p[0] + ' <small>' + (p[1] === p[2] ? dShort(p[1]) : dShort(p[1]) + '–' + dShort(p[2])) + '</small></button>'; }).join('') +
-        '</div><p class="ad-tip">💡 לחסימה או פתיחה של שעות בודדות בלחיצה – בטבלת השבוע ביומן. <button class="ad-link" type="button" id="go-grid">לחסימה ביומן ←</button></p></section>' +
+        '</div><p class="ad-tip">לחסימה או פתיחה של שעות בודדות בלחיצה – בטבלת השבוע ביומן. <button class="ad-link" type="button" id="go-grid">לחסימה ביומן ←</button></p></section>' +
         '<section class="ad-card"><h2>חופשה או טווח תאריכים</h2><p class="ad-hint">ימים או שעות שבהם לא יהיה אפשר לקבוע תור באתר. תורים שכבר נקבעו לא מתבטלים.</p>' +
         '<form id="bf" novalidate><div class="ad-row"><div><label for="b-f">מתאריך</label><input id="b-f" name="from" type="date" required min="' + t + '" value="' + t + '"></div>' +
         '<div><label for="b-t">עד תאריך (כולל)</label><input id="b-t" name="to" type="date" required min="' + t + '" value="' + t + '"></div></div>' +
