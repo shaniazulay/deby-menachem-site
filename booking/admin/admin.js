@@ -7,6 +7,7 @@
   var V_STATUS = { active: 'פעיל', redeemed: 'מומש', expired: 'פג תוקף', cancelled: 'בוטל' };
   var A_STATUS = { confirmed: 'מאושר', cancelled: 'בוטל', no_show: 'לא הגיעה' };
   var ERR = { auth: 'צריך להתחבר מחדש', password: 'הסיסמה לא נכונה', rate: 'יותר מדי ניסיונות. נסי שוב מחר.', taken: 'השעה הזאת כבר תפוסה', fields: 'חסר או לא תקין באחד השדות', voucher: 'השובר לא תקין או לא פעיל', notfound: 'התור לא נמצא – אולי כבר שונה. רענני את העמוד.', not_configured: 'ממשק הניהול עוד לא הוגדר (חסרה סיסמה בהגדרות השרת)', net: 'אין חיבור לאינטרנט', server: 'משהו השתבש. נסי שוב.' };
+  var REMINDER_KEY = 'תזכורת ליום שלפני';
   var TABS = [['cal', 'יומן'], ['blocks', 'חסימות וחופשות'], ['hours', 'שעות והגדרות'], ['services', 'טיפולים'], ['vouchers', 'שוברים']];
 
   var S = {
@@ -175,7 +176,9 @@
     } else {
       q = S.range === 'past' ? { from: addDays(S.today, -60), to: addDays(S.today, -1) } : { from: S.today, to: addDays(S.today, 120) };
     }
-    Promise.all([get('appointments', q), loadSettings()]).then(function (res) {
+    var t1 = addDays(S.today, 1);
+    Promise.all([get('appointments', q), loadSettings(), get('appointments', { from: t1, to: t1 })]).then(function (res) {
+      if (res[2].ok) S.tmr = res[2].appointments.filter(function (a) { return a.status === 'confirmed'; });
       var r = res[0];
       if (!r.ok) return failView(r, cal);
       if (!res[1].ok) return failView(res[1], cal);
@@ -194,7 +197,7 @@
         return '<button type="button" data-view="' + v[0] + '" aria-pressed="' + (S.view === v[0]) + '">' + v[1] + '</button>';
       }).join('') + '</div><div class="ad-bar-end">' +
       (grid ? '<button class="ad-btn ghost' + (S.blockMode ? ' on' : '') + '" type="button" id="block-mode" aria-pressed="' + !!S.blockMode + '">' + (S.blockMode ? '✓ סיום חסימות' : '🔒 חסימת שעות') + '</button>' : '') +
-      '<button class="ad-btn pink" type="button" id="new-appt">+ תור ידני</button></div></div>' +
+      remindBtn() + '<button class="ad-btn pink" type="button" id="new-appt">+ תור ידני</button></div></div>' +
       (S.blockMode ? '<div class="ad-blockbar" role="status"><b>מצב חסימה פעיל.</b> ' + (S.view === 'week'
         ? 'לחיצה על "לחסום" חוסמת את השעה, על "לשחרר" פותחת אותה שוב, על "+ לפתוח" מוסיפה שעה חריגה, ועל שם היום – חוסמת או משחררת את כל היום. כל שינוי נשמר מיד, ואפשר לבטל אותו מההודעה למטה.'
         : 'לחיצה על יום חוסמת או משחררת את כל היום. לשעות בודדות – בתצוגת שבוע. כל שינוי נשמר מיד, ואפשר לבטל אותו מההודעה למטה.') + '</div>' : '');
@@ -448,6 +451,7 @@
     var tags = (conf ? '' : '<span class="ad-tag red">' + A_STATUS[a.status] + '</span>') +
       (a.voucherCode ? '<span class="ad-tag pink">שובר ' + esc(a.voucherCode) + '</span>' : '') +
       (a.source === 'admin' ? '<span class="ad-tag">נקבע ידנית</span>' : '') +
+      (a.reminderAt && a.status === 'confirmed' ? '<span class="ad-tag green">🔔 תזכורת נשלחה</span>' : '') +
       (a.price ? '<span class="ad-tag">₪' + a.price + '</span>' : '');
     var B = function (op, label, cls) { return '<button class="ad-btn sm ' + (cls || 'ghost') + '" type="button" data-op="' + op + '" data-id="' + a.id + '">' + label + '</button>'; };
     var prim = '', more = '';
@@ -482,7 +486,7 @@
     };
     return {
       'אישור תור': 'היי ' + first(a.name) + ' 🌿\nהתור שלך נקבע: ' + a.serviceName + ', ' + when + '.\n📍 ' + addr + '\nכל הפרטים, והאפשרות להזיז או לבטל:\n' + a.link + '\nמחכה לך, דבי',
-      'תזכורת ליום שלפני': 'היי ' + first(a.name) + ', רק מזכירה שמחר ב-' + tm(a.startMin) + ' יש לך ' + a.serviceName + ' אצלי 🌿\n📍 ' + addr + '\nאם משהו השתנה – כאן: ' + a.link,
+      [REMINDER_KEY]: 'היי ' + first(a.name) + ', רק מזכירה שמחר ב-' + tm(a.startMin) + ' יש לך ' + a.serviceName + ' אצלי 🌿\n📍 ' + addr + '\nאם משהו השתנה – כאן: ' + a.link,
       'שינוי מועד': 'היי ' + first(a.name) + ', עדכנתי את התור שלך ל' + when + '.\nהפרטים כאן: ' + a.link,
       'הודעה חופשית': ''
     };
@@ -490,11 +494,65 @@
   function waMenu(a, title) {
     var t = templates(a);
     var inner = '<p class="ad-dlg-text">' + esc(a.name) + ' · <span dir="ltr">' + phoneFmt(a.phone) + '</span></p><div class="ad-wa">' + Object.keys(t).map(function (k) {
-      return '<a class="ad-btn ghost" target="_blank" rel="noopener noreferrer" href="' + esc(wa(a.phone, t[k])) + '"' + (t[k] ? ' title="' + esc(t[k]) + '"' : '') + '>' + k + '</a>';
+      return '<a class="ad-btn ghost" target="_blank" rel="noopener noreferrer" data-k="' + esc(k) + '" href="' + esc(wa(a.phone, t[k])) + '"' + (t[k] ? ' title="' + esc(t[k]) + '"' : '') + '>' + k + '</a>';
     }).join('') + '</div><p class="ad-hint">הקישור פותח וואטסאפ עם ההודעה מוכנה – אפשר לערוך לפני השליחה.</p>';
     var d = dialog(title || 'הודעה ל' + first(a.name), inner, function () {}, { noOk: true, cancel: 'סגירה' });
-    d.querySelectorAll('.ad-wa a').forEach(function (l) { l.addEventListener('click', function () { setTimeout(function () { d.close(); }, 100); }); });
+    d.querySelectorAll('.ad-wa a').forEach(function (l) { l.addEventListener('click', function () {
+      if (l.dataset.k === REMINDER_KEY && a.status === 'confirmed') markReminder(a, true);
+      setTimeout(function () { d.close(); }, 100);
+    }); });
   }
+
+  /* ---------- tomorrow's reminders: one list, one click per client, marked as sent ---------- */
+  function remindBtn() {
+    var list = S.tmr || [], left = list.filter(function (a) { return !a.reminderAt; }).length;
+    return '<button class="ad-btn ghost" type="button" id="remind">🔔 תזכורות למחר' +
+      (list.length ? ' <span class="ad-badge' + (left ? '' : ' done') + '">' + (left ? left : '✓') + '</span>' : '') + '</button>';
+  }
+  function sentTime(iso) {
+    var d = new Date(iso), opts = { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false };
+    var day = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+    return (day === S.today ? '' : dShort(day) + ' ') + d.toLocaleTimeString('he-IL', opts);
+  }
+  function markReminder(a, sent) {
+    return api('reminder', { id: a.id, sent: sent }).then(function (r) {
+      if (!r.ok) { toast(errMsg(r)); return false; }
+      a.reminderAt = r.reminderAt;
+      [S.tmr || [], S.appts || []].forEach(function (l) { l.forEach(function (x) { if (x.id === a.id) x.reminderAt = r.reminderAt; }); });
+      var btn = document.getElementById('remind'); if (btn) btn.outerHTML = remindBtn();
+      return true;
+    });
+  }
+  function remindersDialog() {
+    var t1 = addDays(S.today, 1);
+    var d = dialog('תזכורות למחר', '<p class="ad-dlg-text">' + esc(dateHe(t1)) + '</p><div id="rem-body"><p class="ad-loading">טוענת…</p></div>', function () {}, { noOk: true, cancel: 'סגירה' });
+    d.classList.add('ad-dlg-wide');
+    d.addEventListener('close', function () { if (S.tab === 'cal' && main()) drawCal(); });
+    var body = d.querySelector('#rem-body');
+    get('appointments', { from: t1, to: t1 }).then(function (r) {
+      if (!r.ok) { body.innerHTML = '<p class="ad-msg">' + esc(errMsg(r)) + '</p>'; return; }
+      var list = S.tmr = r.appointments.filter(function (a) { return a.status === 'confirmed'; });
+      function draw() {
+        var sent = list.filter(function (a) { return a.reminderAt; }).length;
+        body.innerHTML = !list.length ? '<p class="ad-empty ad-empty-big">אין תורים מחר 🌿</p>' :
+          '<p class="ad-rem-progress"><b>נשלחו ' + sent + ' מתוך ' + list.length + '</b>' + (sent === list.length ? ' · הכול נשלח ✓' : '') + '</p>' +
+          '<div class="ad-rem-list">' + list.map(function (a) {
+            return '<div class="ad-rem' + (a.reminderAt ? ' sent' : '') + '"><span class="tm">' + tm(a.startMin) + '</span><span class="who"><b>' + esc(a.name) + '</b><small>' + esc(a.serviceName) + ' · <span dir="ltr">' + phoneFmt(a.phone) + '</span></small></span>' +
+              (a.reminderAt
+                ? '<span class="st">✓ נשלחה ' + sentTime(a.reminderAt) + '<button type="button" class="ad-link" data-unsent="' + a.id + '">ביטול סימון</button></span>'
+                : '<a class="ad-btn sm pink" target="_blank" rel="noopener noreferrer" data-send="' + a.id + '" href="' + esc(wa(a.phone, templates(a)[REMINDER_KEY])) + '">שליחה בוואטסאפ</a>') + '</div>';
+          }).join('') + '</div><p class="ad-hint">כל לחיצה פותחת וואטסאפ עם התזכורת מוכנה (אפשר לערוך). לוחצים "שליחה" בוואטסאפ, חוזרים לכאן – והתור מסומן כ"נשלחה".</p>';
+      }
+      draw();
+      body.addEventListener('click', function (e) {
+        var s = e.target.closest('[data-send]'), u = e.target.closest('[data-unsent]');
+        var a = (s || u) && list.filter(function (x) { return x.id === (s ? s.dataset.send : u.dataset.unsent); })[0];
+        if (!a) return;
+        markReminder(a, !!s).then(draw);
+      });
+    });
+  }
+
 
   /* free-slot chips for a date (uses the public availability, so it respects hours, blocks and other bookings) */
   function slotPicker(f, getService, token) {
@@ -535,6 +593,7 @@
     if (b.dataset.mo != null) { S.month = b.dataset.mo === '0' ? S.today.slice(0, 7) : addMonths(S.month, +b.dataset.mo); loading(); cal(); return; }
     if (b.id === 'block-mode') { S.blockMode = !S.blockMode; drawCal(); return; }
     if (b.id === 'new-appt') return newAppt();
+    if (b.id === 'remind') return remindersDialog();
     if (b.dataset.mday) {
       var md = b.dataset.mday;
       if (S.blockMode) return md < S.today ? toast('אי אפשר לחסום יום שעבר') : toggleDay(md);

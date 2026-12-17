@@ -1,6 +1,6 @@
 // Admin API for Debi. Every action except `me` and `login` needs the signed session cookie.
 // GET  /api/admin?action=me|appointments|settings|vouchers
-// POST /api/admin { action: login|logout|create|status|move|config|service|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
+// POST /api/admin { action: login|logout|create|status|move|config|service|reminder|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
 import { getStore } from '../lib/booking/store.js';
 import { nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
 import { syncCalendar } from '../lib/booking/integrations.js';
@@ -37,8 +37,8 @@ export default async function handler(req, res) {
       if (action === 'appointments') {
         const from = isDate(input.from) ? input.from : now.date;
         const to = isDate(input.to) && input.to >= from ? input.to : addDays(from, 6);
-        const list = await store.listAppointments(from, to);
-        return send(res, 200, { ok: true, today: now.date, nowMin: now.min, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token) })) });
+        const [list, rem] = await Promise.all([store.listAppointments(from, to), store.getReminders()]);
+        return send(res, 200, { ok: true, today: now.date, nowMin: now.min, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token), reminderAt: rem[a.id]?.at || null })) });
       }
       if (action === 'settings') {
         const [config, services, blocks, extras] = await Promise.all([store.getConfig(), store.listServices(), store.listBlocks(now.date), store.listExtras(now.date)]);
@@ -141,6 +141,15 @@ export default async function handler(req, res) {
         if (!isDate(dateFrom) || !isDate(dateTo) || dateTo < dateFrom || (!whole && !(okMin(startMin) && endMin > startMin && endMin <= 1440))) return fail(res, 400, 'fields');
         const block = await store.addBlock({ dateFrom, dateTo, startMin, endMin, note: String(input.note || '').slice(0, 80) });
         return send(res, 200, { ok: true, block });
+      }
+      case 'reminder': {
+        const a = await store.getById(String(input.id || ''));
+        if (!a) return fail(res, 404, 'notfound');
+        const map = await store.getReminders();
+        for (const k of Object.keys(map)) if (!(map[k]?.date >= addDays(now.date, -2))) delete map[k];   // keep it small
+        if (input.sent === false) delete map[a.id]; else map[a.id] = { at: new Date().toISOString(), date: a.date };
+        await store.saveReminders(map);
+        return send(res, 200, { ok: true, reminderAt: map[a.id]?.at || null });
       }
       case 'removeBlock': await store.removeBlock(String(input.id)); return send(res, 200, { ok: true });
       case 'addExtra': {
