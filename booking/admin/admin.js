@@ -1,4 +1,4 @@
-/* דבי מנחם – admin (upcoming list, week view, manual bookings, blocks, hours, treatments, vouchers). Mobile first. */
+/* דבי מנחם – admin (upcoming list, week view, manual bookings, blocks, hours, treatments, vouchers, income report, sharing free slots). Mobile first. */
 (function () {
   'use strict';
   var app = document.getElementById('ad-app');
@@ -8,7 +8,7 @@
   var A_STATUS = { confirmed: 'מאושר', cancelled: 'בוטל', no_show: 'לא הגיעה' };
   var ERR = { auth: 'צריך להתחבר מחדש', password: 'הסיסמה לא נכונה', rate: 'יותר מדי ניסיונות. נסי שוב מחר.', taken: 'השעה הזאת כבר תפוסה', fields: 'חסר או לא תקין באחד השדות', voucher: 'השובר לא תקין או לא פעיל', notfound: 'התור לא נמצא – אולי כבר שונה. רענני את העמוד.', not_configured: 'ממשק הניהול עוד לא הוגדר (חסרה סיסמה בהגדרות השרת)', net: 'אין חיבור לאינטרנט', server: 'משהו השתבש. נסי שוב.' };
   var REMINDER_KEY = 'תזכורת ליום שלפני';
-  var TABS = [['cal', 'יומן'], ['blocks', 'חסימות וחופשות'], ['hours', 'שעות והגדרות'], ['services', 'טיפולים'], ['vouchers', 'שוברים']];
+  var TABS = [['cal', 'יומן'], ['blocks', 'חסימות וחופשות'], ['hours', 'שעות והגדרות'], ['services', 'טיפולים'], ['vouchers', 'שוברים'], ['report', 'הכנסות']];
 
   var S = {
     tab: tabFromHash(), view: 'list', range: 'upcoming', q: '', showCancelled: false,
@@ -133,6 +133,7 @@
     });
     var cur = app.querySelector('[aria-current="page"]'); if (cur) cur.scrollIntoView({ inline: 'center', block: 'nearest' });
     route();
+    checkNews(true);
   }
   function setTab(tab) {
     S.tab = tab;
@@ -152,7 +153,7 @@
     var m = main(), n = m.cloneNode(false); m.replaceWith(n);
     S.dirty = false;
     loading();
-    ({ cal: cal, blocks: blocks, hours: hours, services: services, vouchers: vouchers })[S.tab]();
+    ({ cal: cal, blocks: blocks, hours: hours, services: services, vouchers: vouchers, report: report })[S.tab]();
   }
   function loadSettings(force) {
     if (S.settings && !force) return Promise.resolve(S.settings);
@@ -197,11 +198,11 @@
         return '<button type="button" data-view="' + v[0] + '" aria-pressed="' + (S.view === v[0]) + '">' + v[1] + '</button>';
       }).join('') + '</div><div class="ad-bar-end">' +
       (grid ? '<button class="ad-btn ghost' + (S.blockMode ? ' on' : '') + '" type="button" id="block-mode" aria-pressed="' + !!S.blockMode + '">' + (S.blockMode ? '✓ סיום חסימות' : '🔒 חסימת שעות') + '</button>' : '') +
-      remindBtn() + '<button class="ad-btn pink" type="button" id="new-appt">+ תור ידני</button></div></div>' +
+      remindBtn() + '<button class="ad-btn ghost" type="button" id="share-free">📣 שיתוף תורים פנויים</button><button class="ad-btn pink" type="button" id="new-appt">+ תור ידני</button></div></div>' +
       (S.blockMode ? '<div class="ad-blockbar" role="status"><b>מצב חסימה פעיל.</b> ' + (S.view === 'week'
         ? 'לחיצה על "לחסום" חוסמת את השעה, על "לשחרר" פותחת אותה שוב, על "+ לפתוח" מוסיפה שעה חריגה, ועל שם היום – חוסמת או משחררת את כל היום. כל שינוי נשמר מיד, ואפשר לבטל אותו מההודעה למטה.'
         : 'לחיצה על יום חוסמת או משחררת את כל היום. לשעות בודדות – בתצוגת שבוע. כל שינוי נשמר מיד, ואפשר לבטל אותו מההודעה למטה.') + '</div>' : '');
-    setMain(bar + '<div id="cal-body"></div>');
+    setMain(bar + newsBar() + '<div id="cal-body"></div>');
     if (S.view === 'week') drawWeek(); else if (S.view === 'month') drawMonth(); else drawList();
   }
 
@@ -450,7 +451,7 @@
     var past = isPast(a), conf = a.status === 'confirmed';
     var tags = (conf ? '' : '<span class="ad-tag red">' + A_STATUS[a.status] + '</span>') +
       (a.voucherCode ? '<span class="ad-tag pink">שובר ' + esc(a.voucherCode) + '</span>' : '') +
-      (a.source === 'admin' ? '<span class="ad-tag">נקבע ידנית</span>' : '') +
+      (isNew(a) ? '<span class="ad-tag new">חדש</span>' : '') + (a.source === 'admin' ? '<span class="ad-tag">נקבע ידנית</span>' : '') +
       (a.reminderAt && a.status === 'confirmed' ? '<span class="ad-tag green">🔔 תזכורת נשלחה</span>' : '') +
       (a.price ? '<span class="ad-tag">₪' + a.price + '</span>' : '');
     var B = function (op, label, cls) { return '<button class="ad-btn sm ' + (cls || 'ghost') + '" type="button" data-op="' + op + '" data-id="' + a.id + '">' + label + '</button>'; };
@@ -479,13 +480,13 @@
 
   function templates(a) {
     var when = dateHe(a.date) + ' בשעה ' + tm(a.startMin);
-    var addr = S.settings ? S.settings.config.texts.address : '';
+    var addr = S.settings ? S.settings.config.texts.address : '', prep = S.settings ? S.settings.config.texts.prep : '';
     if (a.status !== 'confirmed') return {
       'הודעה על ביטול': 'היי ' + first(a.name) + ', התור שלך ל' + a.serviceName + ' ב' + when + ' בוטל.\nאם תרצי לקבוע מועד אחר – אשמח 🌿\nדבי',
       'הודעה חופשית': ''
     };
     return {
-      'אישור תור': 'היי ' + first(a.name) + ' 🌿\nהתור שלך נקבע: ' + a.serviceName + ', ' + when + '.\n📍 ' + addr + '\nכל הפרטים, והאפשרות להזיז או לבטל:\n' + a.link + '\nמחכה לך, דבי',
+      'אישור תור': 'היי ' + first(a.name) + ' 🌿\nהתור שלך נקבע: ' + a.serviceName + ', ' + when + '.\n📍 ' + addr +(prep ? '\n\n✨ לפני שמגיעים: ' + prep + '\n' : '') + '\nכל הפרטים, והאפשרות להזיז או לבטל:\n' + a.link + '\nמחכה לך, דבי',
       [REMINDER_KEY]: 'היי ' + first(a.name) + ', רק מזכירה שמחר ב-' + tm(a.startMin) + ' יש לך ' + a.serviceName + ' אצלי 🌿\n📍 ' + addr + '\nאם משהו השתנה – כאן: ' + a.link,
       'שינוי מועד': 'היי ' + first(a.name) + ', עדכנתי את התור שלך ל' + when + '.\nהפרטים כאן: ' + a.link,
       'הודעה חופשית': ''
@@ -594,6 +595,9 @@
     if (b.id === 'block-mode') { S.blockMode = !S.blockMode; drawCal(); return; }
     if (b.id === 'new-appt') return newAppt();
     if (b.id === 'remind') return remindersDialog();
+    if (b.id === 'share-free') return shareDialog();
+    if (b.id === 'news-open') return newsDialog();
+    if (b.id === 'news-seen') return markSeen();
     if (b.dataset.mday) {
       var md = b.dataset.mday;
       if (S.blockMode) return md < S.today ? toast('אי אפשר לחסום יום שעבר') : toggleDay(md);
@@ -628,6 +632,7 @@
             if (!r.ok) return toast(errMsg(r));
             cal();
             waMenu(Object.assign({}, a, { status: 'cancelled' }), 'התור בוטל. לעדכן את ' + first(a.name) + '?');
+            if (a.date >= S.today) toast('השעה התפנתה', { label: '📣 לפרסם שהתפנה תור', fn: function () { shareDialog({ day: a.date }); } });
           });
         });
     }
@@ -938,6 +943,240 @@
         esc(v.serviceId ? S.vnames[v.serviceId] || v.serviceId : 'כל טיפול') + (v.recipient ? ' · ' + esc(v.recipient) : '') + ' · עד ' + (v.expiresOn ? dFull(v.expiresOn) : '—') +
         (v.note ? '<br><small>' + esc(v.note) + '</small>' : '') + '</span><span class="ops">' + ops + '</span></div>';
     }).join('') || '<p class="ad-empty">' + (S.vouchers.length ? 'אין שוברים שמתאימים לסינון.' : 'עוד אין שוברים.') + '</p>';
+  }
+
+  /* ---------- new online bookings: badge, banner, polling ---------- */
+  function isNew(a) { return !!(S.newIds && S.newIds[a.id]); }
+  function checkNews(silent) {
+    return get('news').then(function (r) {
+      if (!r.ok) return;
+      var before = S.news ? S.news.length : -1, old = S.newIds || {};
+      S.news = r.appointments; S.newIds = {};
+      S.news.forEach(function (a) { S.newIds[a.id] = true; });
+      var n = S.news.length, tab = app.querySelector('[data-tab="cal"]');
+      if (tab) tab.innerHTML = 'יומן' + (n ? ' <span class="ad-badge">' + n + '</span>' : '');
+      document.title = (n ? '(' + n + ') ' : '') + 'ניהול תורים · דבי מנחם';
+      var fresh = S.news.filter(function (a) { return !old[a.id]; });
+      if (before >= 0 && fresh.length && !silent) {
+        var a = fresh[0];
+        toast('🎉 תור חדש: ' + first(a.name) + ' · ' + (relDay(a.date) || dShort(a.date)) + ' ' + tm(a.startMin), { label: 'לצפייה', fn: newsDialog });
+        if (S.tab === 'cal' && main()) cal();
+      } else if (S.tab === 'cal' && document.getElementById('cal-body')) drawNewsBar();
+    });
+  }
+  setInterval(function () { if (document.visibilityState === 'visible' && document.querySelector('.ad-tabs')) checkNews(); }, 90000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && document.querySelector('.ad-tabs')) checkNews(); });
+  function newsBar() {
+    var n = (S.news || []).length; if (!n) return '';
+    return '<div class="ad-news" role="status"><span>🎉 <b>' + (n === 1 ? 'תור חדש אחד' : n + ' תורים חדשים') + '</b> מאז הפעם הקודמת: ' +
+      S.news.slice(0, 3).map(function (a) { return esc(first(a.name)) + ' (' + (relDay(a.date) || dShort(a.date)) + ' ' + tm(a.startMin) + ')'; }).join(', ') + (n > 3 ? '…' : '') +
+      '</span><span class="ad-row"><button class="ad-btn sm pink" type="button" id="news-open">לצפייה ושליחת אישור</button><button class="ad-btn sm ghost" type="button" id="news-seen">ראיתי ✓</button></span></div>';
+  }
+  function drawNewsBar() {
+    var old = document.querySelector('.ad-news'); if (old) old.remove();
+    var html = newsBar(); if (!html) return;
+    var bar = document.querySelector('.ad-bar'); if (bar) bar.insertAdjacentHTML('afterend', html);
+  }
+  function markSeen() {
+    return api('seen', {}).then(function (r) {
+      if (!r.ok) return toast(errMsg(r));
+      S.news = []; S.newIds = {};
+      var tab = app.querySelector('[data-tab="cal"]'); if (tab) tab.textContent = 'יומן';
+      document.title = 'ניהול תורים · דבי מנחם';
+      if (S.tab === 'cal' && main()) drawCal();
+    });
+  }
+  function newsDialog() {
+    var list = S.news || [];
+    var d = dialog('תורים חדשים', '<p class="ad-dlg-text">תורים שנקבעו באתר מאז הפעם הקודמת. אפשר לשלוח לכל אחת אישור עם הכתובת וההוראות לפני ההגעה.</p>' +
+      (list.length ? '<div class="ad-rem-list">' + list.map(function (a) {
+        return '<div class="ad-rem"><span class="tm">' + tm(a.startMin) + '</span><span class="who"><b>' + esc(a.name) + '</b><small>' + esc(dateHe(a.date)) + ' · ' + esc(a.serviceName) +
+          ' · נקבע ' + sentTime(a.createdAt) + '</small></span><a class="ad-btn sm pink" target="_blank" rel="noopener noreferrer" href="' + esc(wa(a.phone, templates(a)['אישור תור'])) + '">אישור בוואטסאפ</a></div>';
+      }).join('') + '</div>' : '<p class="ad-empty">אין תורים חדשים.</p>'),
+      function () { return markSeen(); }, { ok: 'ראיתי את כולם ✓', cancel: 'סגירה' });
+    d.classList.add('ad-dlg-wide');
+  }
+
+  /* ---------- "what's still free" – a story image + text to share on WhatsApp / Instagram status ---------- */
+  function shareRange(kind, day) {
+    var t = S.today;
+    if (kind === 'day') return { from: day, to: day, label: dateHe(day) };
+    if (kind === 'next7') return { from: t, to: addDays(t, 6), label: '7 הימים הקרובים' };
+    if (kind === 'nextweek') { var s = addDays(t, 7 - dow(t)); return { from: s, to: addDays(s, 6), label: 'השבוע הבא · ' + dShort(s) + '–' + dShort(addDays(s, 6)) }; }
+    return { from: t, to: addDays(t, 6 - dow(t)), label: 'השבוע · ' + dShort(t) + '–' + dShort(addDays(t, 6 - dow(t))) };
+  }
+  function freeSlots(serviceId, rg) {
+    var months = [rg.from.slice(0, 7)]; if (rg.to.slice(0, 7) !== months[0]) months.push(rg.to.slice(0, 7));
+    return Promise.all(months.map(function (m) {
+      return fetch('/api/availability?' + new URLSearchParams({ service: serviceId, month: m })).then(function (r) { return r.json(); }, function () { return { ok: false }; });
+    })).then(function (rs) {
+      if (rs.some(function (r) { return !r.ok; })) return null;
+      var days = [];
+      rs.forEach(function (r) { Object.keys(r.days || {}).forEach(function (d) { if (d >= rg.from && d <= rg.to && r.days[d].length) days.push({ date: d, times: r.days[d].slice().sort(function (a, b) { return a - b; }) }); }); });
+      return days.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    });
+  }
+  function bookingUrl(serviceId) { return location.origin + '/booking/' + (serviceId ? '?t=' + encodeURIComponent(serviceId) : ''); }
+  function shareText(days, rg, svc) {
+    var lines = days.map(function (d) { return '▫️ ' + 'יום ' + DAYS[dow(d.date)] + ' ' + dShort(d.date) + ' – ' + d.times.map(tm).join(', '); });
+    var one = days.reduce(function (n, d) { return n + d.times.length; }, 0) === 1;
+    return (rg.kind === 'day' ? (one ? 'התפנה תור ב' : 'יש תורים פנויים ב') + dateHe(rg.from) : (one ? 'נשאר תור אחד פנוי' : 'נשארו כמה תורים פנויים') + ' ' + (rg.kind === 'nextweek' ? 'בשבוע הבא' : rg.kind === 'next7' ? 'בימים הקרובים' : 'השבוע')) + ' 🌿\n' +
+      (svc ? svc.name + ' · ' + svc.durationMin + ' דקות\n' : '') + '\n' + lines.join('\n') + '\n\nלקביעת תור בקליק:\n' + bookingUrl(svc && svc.id) + '\nדבי מנחם · רפלקסולוגיה ועיסוי משולב לנשים';
+  }
+  function loadImg(src) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; }); }
+  function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function storyImage(days, rg, svc) {
+    var W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d');
+    return Promise.all([document.fonts.load('120px Bellefair'), document.fonts.load('700 44px Assistant'), document.fonts.load('400 40px Assistant'), loadImg('../../assets/img/logo.webp')]).then(function (res) {
+      var logo = res[3];
+      c.fillStyle = '#f8f5f0'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#eef1ec'; c.beginPath(); c.arc(W + 60, 260, 420, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f4eaea'; c.beginPath(); c.arc(-80, H - 260, 460, 0, Math.PI * 2); c.fill();
+      c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      var blockH = 620 + (svc ? 40 : 0) + Math.min(days.length, 6) * 190;   // logo + titles + rows → centred above the button
+      var y = Math.max(150, (H - 360 - blockH) / 2);
+      if (logo) { var lw = 360, lh = lw * logo.height / logo.width; c.drawImage(logo, (W - lw) / 2, y, lw, lh); y += lh + 90; } else y += 120;
+      var total = days.reduce(function (n, d) { return n + d.times.length; }, 0);
+      c.fillStyle = '#1e1e1e'; c.font = '128px Bellefair';
+      c.fillText(total === 1 ? 'נשאר תור אחד' : 'נשארו תורים', W / 2, y + 60); y += 190;
+      c.fillStyle = '#6b7a69'; c.font = '700 46px Assistant';
+      c.fillText(rg.kind === 'day' ? dateHe(rg.from) : rg.label, W / 2, y); y += 56;
+      if (svc) { c.fillStyle = '#5a5a58'; c.font = '400 38px Assistant'; c.fillText(svc.name + ' · ' + svc.durationMin + ' דקות', W / 2, y); y += 40; }
+      y += 50;
+      var maxDays = 6, shown = days.slice(0, maxDays), X0 = 90, CW = W - 180;
+      var rowH = Math.min(190, (H - 420 - y) / Math.max(shown.length, 1));
+      shown.forEach(function (d) {
+        c.fillStyle = '#ffffff'; roundRect(c, X0, y, CW, rowH - 22, 36); c.fill();
+        c.strokeStyle = '#e4e1db'; c.lineWidth = 2; c.stroke();
+        var mid = y + (rowH - 22) / 2;
+        c.textAlign = 'right'; c.fillStyle = '#1e1e1e'; c.font = '700 44px Assistant';
+        c.fillText('יום ' + DAYS[dow(d.date)], X0 + CW - 44, mid - 4);
+        c.fillStyle = '#5a5a58'; c.font = '400 34px Assistant'; c.fillText(dShort(d.date), X0 + CW - 44, mid + 40);
+        var px = X0 + CW - 250, pills = d.times.length > 4 ? d.times.slice(0, 3) : d.times;   // up to 4 times, or 3 + "ועוד N"
+        c.font = '700 40px Assistant'; c.textAlign = 'center';
+        pills.forEach(function (m) {
+          var pw = 124;
+          c.fillStyle = '#f4eaea'; roundRect(c, px - pw, mid - 36, pw, 72, 36); c.fill();
+          c.fillStyle = '#9b5f64'; c.fillText(tm(m), px - pw / 2, mid + 14); px -= pw + 12;
+        });
+        if (d.times.length > pills.length) { c.fillStyle = '#5a5a58'; c.font = '700 32px Assistant'; c.fillText('ועוד ' + (d.times.length - pills.length), px - 62, mid + 12); }
+        y += rowH;
+      });
+      if (days.length > maxDays) { c.textAlign = 'center'; c.fillStyle = '#5a5a58'; c.font = '400 34px Assistant'; c.fillText('ועוד ' + (days.length - maxDays) + ' ימים עם תורים פנויים', W / 2, y + 20); }
+      c.textAlign = 'center';
+      c.fillStyle = '#6b7a69'; roundRect(c, 150, H - 330, W - 300, 120, 60); c.fill();
+      c.fillStyle = '#ffffff'; c.font = '700 48px Assistant'; c.fillText('לקביעת תור – הקישור כאן ⬆', W / 2, H - 254);
+      c.fillStyle = '#5a5a58'; c.font = '400 36px Assistant'; c.fillText('רפלקסולוגיה ועיסוי משולב לנשים · מגדל העמק', W / 2, H - 140);
+      return cv;
+    });
+  }
+  function shareDialog(pre) {
+    pre = pre || {};
+    loadSettings().then(function () {
+      var svcs = ((S.settings && S.settings.services) || []).filter(function (s) { return s.active !== false; });
+      var d = dialog('שיתוף התורים הפנויים', '<p class="ad-dlg-text">המערכת מכינה תמונה לסטטוס (וואטסאפ / אינסטגרם) וטקסט עם קישור לזימון – לפי מה שבאמת פנוי עכשיו.</p>' +
+        '<div class="ad-row"><div><label for="sh-r">אילו תורים</label><select id="sh-r" name="range">' +
+        (pre.day ? '<option value="day">' + esc(dateHe(pre.day)) + '</option>' : '') +
+        '<option value="week">השבוע</option><option value="next7">7 הימים הקרובים</option><option value="nextweek">השבוע הבא</option></select></div>' +
+        '<div><label for="sh-s">טיפול</label><select id="sh-s" name="svc"><option value="">כל הטיפולים</option>' + svcs.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div id="sh-body" class="ad-share"><p class="ad-loading">מכינה…</p></div>', function () {}, { noOk: true, cancel: 'סגירה' });
+      d.classList.add('ad-dlg-wide');
+      var f = d.querySelector('form'), body = d.querySelector('#sh-body'), seq = 0;
+      function build() {
+        var my = ++seq, kind = f.range.value, rg = shareRange(kind, pre.day); rg.kind = kind;
+        var svc = svcs.filter(function (s) { return s.id === f.svc.value; })[0] || null;
+        var probe = svc || svcs[0];
+        body.innerHTML = '<p class="ad-loading">מכינה…</p>';
+        if (!probe) { body.innerHTML = '<p class="ad-msg">אין טיפולים פעילים.</p>'; return; }
+        freeSlots(probe.id, rg).then(function (days) {
+          if (my !== seq) return;
+          if (!days) { body.innerHTML = '<p class="ad-msg">' + ERR.server + '</p>'; return; }
+          if (!days.length) { body.innerHTML = '<p class="ad-empty ad-empty-big">אין תורים פנויים בטווח הזה – הכול מלא 🌿</p>'; return; }
+          var text = shareText(days, rg, svc);
+          storyImage(days, rg, svc).then(function (cv) {
+            if (my !== seq) return;
+            var url = cv.toDataURL('image/png');
+            body.innerHTML = '<img class="ad-story" alt="תצוגה מקדימה של התמונה לסטטוס" src="' + url + '">' +
+              '<div class="ad-share-acts"><button class="ad-btn pink" type="button" data-sh="share">שיתוף התמונה</button><a class="ad-btn ghost" download="תורים-פנויים.png" href="' + url + '">הורדת התמונה</a>' +
+              '<button class="ad-btn ghost" type="button" data-sh="copy">העתקת הטקסט</button><a class="ad-btn ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=' + encodeURIComponent(text) + '">טקסט לוואטסאפ</a></div>' +
+              '<details class="ad-opt"><summary>הטקסט שיישלח</summary><pre class="ad-share-text">' + esc(text) + '</pre></details>' +
+              '<p class="ad-hint">בטלפון: "שיתוף התמונה" ← וואטסאפ ← "הסטטוס שלי" (או אינסטגרם ← סטורי), ומוסיפים את הקישור לזימון. במחשב: מורידים את התמונה. השעות מחושבות כמו בעמוד הזימון – רק מה שאפשר לקבוע עכשיו.</p>';
+            body.querySelector('[data-sh="copy"]').onclick = function () { copy(text, 'הטקסט הועתק'); };
+            body.querySelector('[data-sh="share"]').onclick = function () {
+              cv.toBlob(function (blob) {
+                var file = new File([blob], 'תורים-פנויים.png', { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                  navigator.share({ files: [file], text: text }).catch(function () {});
+                } else {
+                  body.querySelector('a[download]').click();
+                  toast('השיתוף הישיר עובד בטלפון. במחשב – התמונה ירדה להורדות.');
+                }
+              }, 'image/png');
+            };
+          });
+        });
+      }
+      f.range.onchange = build; f.svc.onchange = build;
+      build();
+    });
+  }
+
+  /* ---------- income report ---------- */
+  function report() {
+    if (!S.today) return loadSettings().then(function (r) { if (r.ok) report(); else failView(r, report); });
+    if (!S.rmonth) S.rmonth = S.today.slice(0, 7);
+    var from = addMonths(S.rmonth, -5) + '-01', to = monthEnd(S.rmonth);
+    get('appointments', { from: from, to: to }).then(function (r) {
+      if (!r.ok) return failView(r, report);
+      S.rdata = r.appointments; drawReport();
+    });
+  }
+  function drawReport() {
+    var ym = S.rmonth, all = S.rdata, cur = all.filter(function (a) { return a.date.slice(0, 7) === ym; });
+    var conf = cur.filter(function (a) { return a.status === 'confirmed'; });
+    var done = conf.filter(isPast), ahead = conf.filter(function (a) { return !isPast(a); });
+    var sum = function (l) { return l.reduce(function (n, a) { return n + (a.price || 0); }, 0); };
+    var money = function (n) { return n.toLocaleString('he-IL') + ' ₪'; };
+    var vouch = conf.filter(function (a) { return a.voucherCode; }).length;
+    var canc = cur.filter(function (a) { return a.status === 'cancelled'; }).length, ns = cur.filter(function (a) { return a.status === 'no_show'; }).length;
+    var clients = {}; conf.forEach(function (a) { clients[a.phone] = 1; });
+    var bySvc = {};
+    conf.forEach(function (a) { var k = a.serviceName; bySvc[k] = bySvc[k] || { n: 0, sum: 0 }; bySvc[k].n++; bySvc[k].sum += a.price || 0; });
+    var months = []; for (var i = 5; i >= 0; i--) months.push(addMonths(ym, -i));
+    var totals = months.map(function (m) { return sum(all.filter(function (a) { return a.status === 'confirmed' && a.date.slice(0, 7) === m; })); });
+    var max = Math.max.apply(null, totals.concat([1]));
+    var isCur = ym === S.today.slice(0, 7), isFuture = ym > S.today.slice(0, 7);
+    setMain('<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-rm="-1" aria-label="חודש קודם">→</button><strong>' + monthName(ym) + '</strong>' +
+      '<button class="ad-btn ghost sm" type="button" data-rm="1" aria-label="חודש הבא">←</button></div>' +
+      '<div class="ad-stats ad-rep"><div><b>' + money(sum(done)) + '</b><span>' + (isFuture ? 'הכנסות' : 'הכנסות מטיפולים שהתקיימו') + '</span></div>' +
+      (ahead.length ? '<div><b>' + money(sum(ahead)) + '</b><span>צפוי עוד החודש (' + ahead.length + ' תורים)</span></div>' : '') +
+      '<div><b>' + conf.length + '</b><span>' + (isCur ? 'טיפולים בחודש (כולל מה שעוד לפנינו)' : 'טיפולים בחודש') + '</span></div><div><b>' + Object.keys(clients).length + '</b><span>לקוחות שונות</span></div></div>' +
+      '<section class="ad-card"><h2>לפי טיפול</h2>' + (Object.keys(bySvc).length ? '<table class="ad-table"><thead><tr><th>טיפול</th><th>תורים</th><th>הכנסה</th></tr></thead><tbody>' +
+        Object.keys(bySvc).sort(function (a, b) { return bySvc[b].sum - bySvc[a].sum; }).map(function (k) { return '<tr><td>' + esc(k) + '</td><td>' + bySvc[k].n + '</td><td>' + money(bySvc[k].sum) + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>סה״כ</td><td>' + conf.length + '</td><td>' + money(sum(conf)) + '</td></tr></tfoot></table>' : '<p class="ad-empty">אין תורים בחודש הזה.</p>') +
+      '<p class="ad-hint">' + (vouch ? 'מתוכם ' + vouch + ' מימושי שוברים (לא נספרים בהכנסה – השובר שולם כשנמכר). ' : '') + (canc ? canc + ' ביטולים. ' : '') + (ns ? ns + ' לא הגיעו. ' : '') +
+      'המחירים לפי המחיר שהיה בזמן הקביעה.</p></section>' +
+      '<section class="ad-card"><h2>חצי שנה אחרונה</h2><div class="ad-bars">' + months.map(function (m, i) {
+        return '<button type="button" class="ad-barcol' + (m === ym ? ' on' : '') + '" data-rgo="' + m + '"><span class="v">' + (totals[i] ? money(totals[i]) : '—') + '</span><span class="b" data-h="' + Math.round(totals[i] / max * 100) + '"></span><span class="l">' + MONTHS[+m.slice(5, 7) - 1] + '</span></button>';
+      }).join('') + '</div></section>' +
+      '<div class="ad-row"><button class="ad-btn ghost" type="button" id="rep-csv">הורדת התורים של ' + MONTHS[+ym.slice(5, 7) - 1] + ' לאקסל (CSV)</button></div>');
+    main().querySelectorAll('.ad-bars .b').forEach(function (b) { b.style.height = Math.max(+b.dataset.h, 2) + '%'; });
+    main().onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.rm) { S.rmonth = addMonths(S.rmonth, +b.dataset.rm); loading(); report(); }
+      else if (b.dataset.rgo) { S.rmonth = b.dataset.rgo; drawReport(); }
+      else if (b.id === 'rep-csv') csv(cur, ym);
+    };
+  }
+  function csv(list, ym) {
+    var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var rows = [['תאריך', 'שעה', 'שם', 'טלפון', 'טיפול', 'סטטוס', 'מחיר', 'שובר', 'נקבע']].concat(list.slice().sort(function (a, b) { return a.date === b.date ? a.startMin - b.startMin : a.date < b.date ? -1 : 1; }).map(function (a) {
+      return [dFull(a.date), tm(a.startMin), a.name, phoneFmt(a.phone), a.serviceName, A_STATUS[a.status], a.price || 0, a.voucherCode || '', a.source === 'admin' ? 'ידנית' : 'באתר'];
+    }));
+    var blob = new Blob(['\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'תורים-' + ym + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
   /* ---------- boot ---------- */

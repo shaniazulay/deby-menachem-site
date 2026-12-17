@@ -1,6 +1,6 @@
 // Admin API for Debi. Every action except `me` and `login` needs the signed session cookie.
-// GET  /api/admin?action=me|appointments|settings|vouchers
-// POST /api/admin { action: login|logout|create|status|move|config|service|reminder|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
+// GET  /api/admin?action=me|appointments|settings|vouchers|news
+// POST /api/admin { action: login|logout|create|status|move|config|service|reminder|seen|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
 import { getStore } from '../lib/booking/store.js';
 import { nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
 import { syncCalendar } from '../lib/booking/integrations.js';
@@ -43,6 +43,12 @@ export default async function handler(req, res) {
       if (action === 'settings') {
         const [config, services, blocks, extras] = await Promise.all([store.getConfig(), store.listServices(), store.listBlocks(now.date), store.listExtras(now.date)]);
         return send(res, 200, { ok: true, today: now.date, config, services, blocks, extras });
+      }
+      if (action === 'news') {   // online bookings Debi has not seen yet (first time: the last 3 days)
+        const seenAt = await store.getMeta('seenAt');
+        const since = seenAt || new Date(Date.now() - 3 * 86400000).toISOString();
+        const list = (await store.listCreatedSince(since)).filter((a) => a.status === 'confirmed');
+        return send(res, 200, { ok: true, seenAt: since, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token) })) });
       }
       if (action === 'vouchers') {
         const [vouchers, services] = await Promise.all([store.listVouchers(), store.listServices()]);
@@ -151,6 +157,7 @@ export default async function handler(req, res) {
         await store.saveReminders(map);
         return send(res, 200, { ok: true, reminderAt: map[a.id]?.at || null });
       }
+      case 'seen': { const at = new Date().toISOString(); await store.saveMeta('seenAt', at); return send(res, 200, { ok: true, seenAt: at }); }
       case 'removeBlock': await store.removeBlock(String(input.id)); return send(res, 200, { ok: true });
       case 'addExtra': {
         const startMin = Number(input.startMin);
