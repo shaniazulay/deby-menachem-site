@@ -83,6 +83,11 @@ alter table appointments enable row level security;
 alter table vouchers     enable row level security;
 alter table rate_hits    enable row level security;
 
+-- Only the server (service_role key, kept in Vercel) may touch the data. anon/authenticated get nothing.
+revoke all on all tables in schema public from anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
 -- Initial treatments (prices/notes can be edited later from the admin screen).
 insert into services (id, name, duration_min, price, sort, blurb, image, note) values
  ('reflex','רפלקסולוגיה',60,250,1,'לחיצות מדויקות על נקודות בכפות הרגליים, שמסייעות להפיג מתחים ולהחזיר תחושה של איזון.','svc-reflex.webp','בהריון – חשוב לעדכן אותי מראש, כדי שאתאים את הטיפול לשלב שבו את נמצאת.'),
