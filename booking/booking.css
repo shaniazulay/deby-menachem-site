@@ -893,3 +893,25 @@ button.ad-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(
 .ad-pill.on { background: #e3f0e1; color: #3d6b38; }
 .ad-pill.on::before { background: #4f8a49; }
 .ad-switch { min-height: 44px; }
+
+/* ---------- admin: phone layout pass (17/12/2026) ---------- */
+.ad-rem-list + .ad-hint { margin-top: 14px; }
+@media (max-width: 700px) {
+  /* tools under the view switch: wrap into rows instead of running off the screen */
+  .ad-bar-end { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: 0; width: 100%; }
+  .ad-bar-end .ad-btn:not(#new-appt) { flex: 1 1 calc(50% - 4px) !important; min-width: 0; padding: 0 10px; }
+  /* day strip: soft edges instead of cards cut in half */
+  .ad-strip { padding: 4px 12px 10px; margin-bottom: -6px;
+    -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+            mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
+  /* list rows (vouchers, blocks): details on top, actions in a full-width row below */
+  .ad-list > .ad-v { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 0; }
+  .ad-list > .ad-v > span:first-child { line-height: 1.6; }
+  .ad-v .ops { width: 100%; }
+  .ad-v .ops > .ad-btn { flex: 1 1 auto !important; }
+  .ad-code { white-space: nowrap; }
+  /* quick blocks: an even 2×2 grid */
+  .ad-presets { display: grid; grid-template-columns: 1fr 1fr; }
+  .ad-presets .ad-btn { height: auto; min-height: 56px; flex-direction: column; gap: 2px; padding: 8px 6px; }
+  .ad-presets small { margin: 0; }
+}
