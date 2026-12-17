@@ -23,7 +23,7 @@
 ## קישורים
 - GitHub: https://github.com/shaniazulay/deby-menachem-site
 - אתר חי (חדש, עם זימון תורים): https://deby-menachem.vercel.app/ (Vercel Production מ-main; נבדק 17/12/2026 שנפתח בדף הבית מלמעלה, ושהזימון והניהול עובדים מול Supabase).
-- האתר הישן (בלי זימון): https://shaniazulay.github.io/deby-menachem-site/ – הוקפא 17/12/2026. GitHub Pages מוגש מהענף  (העותק של main לפני המיזוג), כדי שהמיזוג לא ישבור בו את כפתורי הזימון.
+- האתר הישן (בלי זימון): https://shaniazulay.github.io/deby-menachem-site/ – הוקפא 17/12/2026. GitHub Pages מוגש מהענף `pages-legacy` (העותק של main לפני המיזוג), כדי שהמיזוג לא ישבור בו את כפתורי הזימון.
 - שרת מקומי: http://localhost:3000
 - Vercel: הפרויקט `deby-menachem` (צוות shanis-projects-851af047, Hobby. לשדרג ל-Pro לפני עלייה לאוויר). Supabase: הפרויקט `deby-menachem` (ref `xagxbaaxasfuozmhrgip`, פרנקפורט, Free).
 - פיגמה: שם הקובץ "דבי לקלוד" ופריימים `4:20` / `119:1095`; כתובת/fileKey לא נמצאו בקבצים.
