@@ -5,7 +5,28 @@
   "buildCommand": "",
   "outputDirectory": ".",
   "cleanUrls": true,
-  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/booking",
+      "destination": "/booking/",
+      "permanent": true
+    },
+    {
+      "source": "/booking/tor",
+      "destination": "/booking/tor/",
+      "permanent": true
+    },
+    {
+      "source": "/booking/admin",
+      "destination": "/booking/admin/",
+      "permanent": true
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy/",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
