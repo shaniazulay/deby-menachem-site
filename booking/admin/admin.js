@@ -550,13 +550,14 @@
     var tags = (conf ? '' : '<span class="ad-tag red">' + A_STATUS[a.status] + '</span>') +
       (a.voucherCode ? '<span class="ad-tag pink">שובר ' + esc(a.voucherCode) + '</span>' : '') +
       (isNew(a) ? '<span class="ad-tag new">חדש</span>' : '') + (a.source === 'admin' ? '<span class="ad-tag">נקבע ידנית</span>' : '') +
+      (a.arrivedAt && a.status === 'confirmed' ? '<span class="ad-tag green">' + ic('check') + 'אישרה הגעה</span>' : '') +
       (a.reminderAt && a.status === 'confirmed' ? '<span class="ad-tag green">' + ic('check') + (a.reminderAuto ? 'תזכורת אוטומטית נשלחה' : 'תזכורת נשלחה') + '</span>' : '') +
       (a.price ? '<span class="ad-tag">₪' + a.price + '</span>' : '');
     var B = function (op, label, cls, i) { return '<button class="ad-btn sm ' + (cls || 'ghost') + '" type="button" data-op="' + op + '" data-id="' + a.id + '">' + (i ? ic(i) : '') + label + '</button>'; };
     var prim = '', more = '';
     if (conf && !past) {
       prim = B('wa', 'וואטסאפ', 'wa', 'chat') + B('move', 'הזזה', '', 'move') + B('cancel', 'ביטול', 'danger', 'x');
-      more = B('copy', 'העתקת הקישור של הלקוחה', '', 'link') + '<a class="ad-btn sm ghost" href="' + esc(a.link) + '" target="_blank" rel="noopener">' + ic('ext') + 'פתיחת עמוד התור</a>' + B('no_show', 'סימון "לא הגיעה"', '', 'userx');
+      more = B('arrive', a.arrivedAt ? 'ביטול הסימון "אישרה הגעה"' : 'סימון "אישרה הגעה" (ענתה בוואטסאפ)', '', 'check') + B('copy', 'העתקת הקישור של הלקוחה', '', 'link') + '<a class="ad-btn sm ghost" href="' + esc(a.link) + '" target="_blank" rel="noopener">' + ic('ext') + 'פתיחת עמוד התור</a>' + B('no_show', 'סימון "לא הגיעה"', '', 'userx');
     } else if (conf && past) {
       prim = B('wa', 'וואטסאפ', 'wa', 'chat') + B('no_show', 'לא הגיעה', '', 'userx');
       more = B('move', 'הזזה', '', 'move') + B('copy', 'העתקת הקישור', '', 'link');
@@ -588,7 +589,7 @@
     };
     return {
       'אישור תור': 'היי ' + first(a.name) + ' 🌿\nהתור שלך נקבע: ' + a.serviceName + ', ' + when + '.\n📍 ' + addr +(prep ? '\n\n✨ לפני שמגיעים: ' + prep + '\n' : '') + '\nכל הפרטים, והאפשרות להזיז או לבטל:\n' + a.link + '\nמחכה לך, דבי',
-      [REMINDER_KEY]: 'היי ' + first(a.name) + ', רק מזכירה שמחר ב-' + tm(a.startMin) + ' יש לך ' + a.serviceName + ' אצלי 🌿\n📍 ' + addr + '\nאם משהו השתנה – כאן: ' + a.link,
+      [REMINDER_KEY]: 'היי ' + first(a.name) + ', רק מזכירה שמחר ב-' + tm(a.startMin) + ' יש לך ' + a.serviceName + ' אצלי 🌿\n📍 ' + addr + '\nלאישור הגעה, או אם משהו השתנה – כאן: ' + a.link,
       'שינוי מועד': 'היי ' + first(a.name) + ', עדכנתי את התור שלך ל' + when + '.\nהפרטים כאן: ' + a.link,
       'הודעה חופשית': ''
     };
@@ -639,7 +640,7 @@
         body.innerHTML = !list.length ? '<p class="ad-empty ad-empty-big">אין תורים מחר 🌿</p>' :
           (S.settings && S.settings.autoRemind && S.settings.autoRemind.enabled ? '<p class="ad-hint">התזכורות האוטומטיות פועלות: בסביבות 17:00 הן יוצאות לבד, ומה שנשלח מסומן כאן.</p>' : '') + '<p class="ad-rem-progress"><b>נשלחו ' + sent + ' מתוך ' + list.length + '</b>' + (sent === list.length ? ' · הכול נשלח ✓' : '') + '</p>' +
           '<div class="ad-rem-list">' + list.map(function (a) {
-            return '<div class="ad-rem' + (a.reminderAt ? ' sent' : '') + '"><span class="tm">' + tm(a.startMin) + '</span><span class="who"><b>' + esc(a.name) + '</b><small>' + esc(a.serviceName) + ' · <span dir="ltr">' + phoneFmt(a.phone) + '</span></small></span>' +
+            return '<div class="ad-rem' + (a.reminderAt ? ' sent' : '') + '"><span class="tm">' + tm(a.startMin) + '</span><span class="who"><b>' + esc(a.name) + (a.arrivedAt ? ' <span class="ad-tag green">' + ic('check') + 'אישרה הגעה</span>' : '') + '</b><small>' + esc(a.serviceName) + ' · <span dir="ltr">' + phoneFmt(a.phone) + '</span></small></span>' +
               (a.reminderAt
                 ? '<span class="st">' + (a.reminderAuto ? '✓ נשלחה אוטומטית ' : '✓ נשלחה ') + sentTime(a.reminderAt) + '<button type="button" class="ad-link" data-unsent="' + a.id + '">ביטול סימון</button></span>'
                 : '<a class="ad-btn sm pink" target="_blank" rel="noopener noreferrer" data-send="' + a.id + '" href="' + esc(wa(a.phone, templates(a)[REMINDER_KEY])) + '">שליחה בוואטסאפ</a>') + '</div>';
@@ -728,6 +729,12 @@
     if (op === 'wa') return waMenu(a);
     if (op === 'copy') { navigator.clipboard.writeText(a.link).then(function () { toast('הקישור הועתק'); }, function () { toast('לא הצלחתי להעתיק'); }); return; }
     if (op === 'move') return moveAppt(a);
+    if (op === 'arrive') {
+      return api('arrival', { id: a.id, on: !a.arrivedAt }).then(function (r) {
+        if (!r.ok) return toast(errMsg(r));
+        toast(r.arrivedAt ? 'סומן: אישרה הגעה ✓' : 'הסימון הוסר'); cal();
+      });
+    }
     if (op === 'cancel') {
       return confirmDialog('לבטל את התור?', a.name + ' · ' + a.serviceName + ' · ' + dateHe(a.date) + ' בשעה ' + tm(a.startMin) + '. השעה תתפנה לזימון' + (a.voucherCode ? ' והשובר יחזור להיות פעיל.' : '.'), 'כן, לבטל', true)
         .then(function (go) {

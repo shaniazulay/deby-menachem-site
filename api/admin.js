@@ -2,7 +2,7 @@
 // GET  /api/admin?action=me|appointments|settings|vouchers|news
 // POST /api/admin { action: login|logout|create|status|move|config|service|reminder|seen|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
 import { getStore } from '../lib/booking/store.js';
-import { nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
+import { arrivedAt, nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
 import { syncCalendar } from '../lib/booking/integrations.js';
 import { waConfigured, waProvider, sendReminder, runAutoReminders, reminderPreview } from '../lib/booking/whatsapp.js';
 import { send, fail, body, query, clientIp, apptLink, sameOrigin, adminConfigured, checkPassword, isAdmin, sessionCookie, clearCookie } from '../lib/booking/http.js';
@@ -39,8 +39,8 @@ export default async function handler(req, res) {
       if (action === 'appointments') {
         const from = isDate(input.from) ? input.from : now.date;
         const to = isDate(input.to) && input.to >= from ? input.to : addDays(from, 6);
-        const [list, rem] = await Promise.all([store.listAppointments(from, to), store.getReminders()]);
-        return send(res, 200, { ok: true, today: now.date, nowMin: now.min, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token), reminderAt: rem[a.id]?.at || null, reminderAuto: !!rem[a.id]?.auto })) });
+        const [list, rem, arr] = await Promise.all([store.listAppointments(from, to), store.getReminders(), store.getMeta('arrivals')]);
+        return send(res, 200, { ok: true, today: now.date, nowMin: now.min, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token), reminderAt: rem[a.id]?.at || null, reminderAuto: !!rem[a.id]?.auto, arrivedAt: arrivedAt(arr, a) })) });
       }
       if (action === 'settings') {
         const [config, services, blocks, extras, ar, arLast] = await Promise.all([store.getConfig(), store.listServices(), store.listBlocks(now.date), store.listExtras(now.date), store.getMeta('autoRemind'), store.getMeta('autoRemindLast')]);
@@ -189,6 +189,15 @@ export default async function handler(req, res) {
         const services = await store.listServices();
         const r = await sendReminder({ name: 'דבי', phone, serviceName: services[0]?.name || 'רפלקסולוגיה', date: addDays(now.date, 1), startMin: 600, token: 'sample' }, apptLink(req, 'sample'));
         return r.ok ? send(res, 200, { ok: true }) : fail(res, 502, 'wa_failed', { detail: r.error });
+      }
+      case 'arrival': {     // Debi marks "confirmed she's coming" by hand (e.g. the client answered on WhatsApp)
+        const a = await store.getById(String(input.id || ''));
+        if (!a) return fail(res, 404, 'notfound');
+        const map = (await store.getMeta('arrivals')) || {};
+        for (const k of Object.keys(map)) if (!(map[k]?.date >= addDays(now.date, -2))) delete map[k];
+        if (input.on === false) delete map[a.id]; else map[a.id] = { at: new Date().toISOString(), date: a.date, startMin: a.startMin, by: 'admin' };
+        await store.saveMeta('arrivals', map);
+        return send(res, 200, { ok: true, arrivedAt: arrivedAt(map, a) });
       }
       case 'seen': { const at = new Date().toISOString(); await store.saveMeta('seenAt', at); return send(res, 200, { ok: true, seenAt: at }); }
       case 'removeBlock': await store.removeBlock(String(input.id)); return send(res, 200, { ok: true });

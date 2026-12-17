@@ -1,8 +1,8 @@
 // Personal appointment link.
 // GET  /api/appointment?id=<token>[&format=ics]
-// POST /api/appointment { id, action: 'cancel' | 'move', date?, startMin? }
+// POST /api/appointment { id, action: 'cancel' | 'move' | 'arrive', date?, startMin? }
 import { getStore } from '../lib/booking/store.js';
-import { nowIL, publicAppointment, canSelfChange, ilToUtc } from '../lib/booking/core.js';
+import { nowIL, publicAppointment, canSelfChange, ilToUtc, arrivedAt, addDays } from '../lib/booking/core.js';
 import { slotIsFree } from '../lib/booking/service.js';
 import { syncCalendar, notifyDebi } from '../lib/booking/integrations.js';
 import { send, fail, body, query, apptLink, sameOrigin } from '../lib/booking/http.js';
@@ -30,6 +30,8 @@ export default async function handler(req, res) {
     const appt = token.length >= 20 ? await store.getByToken(token) : null;
     if (!appt) return fail(res, 404, 'notfound');
     const link = apptLink(req, appt.token);
+    const arrivals = (await store.getMeta('arrivals')) || {};
+    const pub = (a) => ({ ...publicAppointment(a, config, nowIL()), arrived: !!arrivedAt(arrivals, a) });
 
     if (!isPost) {
       if (input.format === 'ics') {
@@ -39,7 +41,19 @@ export default async function handler(req, res) {
         res.setHeader('Cache-Control', 'no-store');
         return res.end(ics(appt, link, config.texts.address));
       }
-      return send(res, 200, { ok: true, appointment: publicAppointment(appt, config, nowIL()), link, texts: config.texts, cancelWindowH: config.cancelWindowH });
+      return send(res, 200, { ok: true, appointment: pub(appt), link, texts: config.texts, cancelWindowH: config.cancelWindowH });
+    }
+
+    // "I'm coming" – allowed until the appointment starts (not limited by the cancel window)
+    if (input.action === 'arrive') {
+      const now = nowIL();
+      if (appt.status !== 'confirmed' || publicAppointment(appt, config, now).past) return fail(res, 409, 'window');
+      if (!arrivedAt(arrivals, appt)) {
+        for (const k of Object.keys(arrivals)) if (!(arrivals[k]?.date >= addDays(now.date, -2))) delete arrivals[k];
+        arrivals[appt.id] = { at: new Date().toISOString(), date: appt.date, startMin: appt.startMin };
+        await store.saveMeta('arrivals', arrivals);
+      }
+      return send(res, 200, { ok: true, appointment: pub(appt), link, texts: config.texts });
     }
 
     if (!canSelfChange(appt, config, nowIL())) return fail(res, 409, 'window');
@@ -66,7 +80,7 @@ export default async function handler(req, res) {
     const gcalEventId = await syncCalendar(updated, link);
     if (gcalEventId !== updated.gcalEventId) updated = await store.updateAppointment(updated.id, { gcalEventId });
     await notifyDebi(input.action, updated, link);
-    send(res, 200, { ok: true, appointment: publicAppointment(updated, config, nowIL()), link, texts: config.texts });
+    send(res, 200, { ok: true, appointment: pub(updated), link, texts: config.texts });
   } catch (e) {
     console.error(e);
     fail(res, e.status || 500, 'server');
