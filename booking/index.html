@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>קביעת טיפול · דבורה מנחם</title>
+  <meta name="description" content="קביעת טיפול אונליין אצל דבורה (דבי) מנחם במגדל העמק – רפלקסולוגיה, עיסוי משולב, אבנים חמות וכוסות רוח. בוחרות טיפול, יום ושעה, בלי הרשמה.">
+  <meta name="theme-color" content="#6b7a69">
+  <meta name="robots" content="index, follow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Bellefair&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="booking.css?v=1">
+</head>
+<body class="bk" data-mode="book">
+<a class="skip" href="#bk-main">דילוג לתוכן</a>
+
+<div class="bk-shell">
+  <!-- Aside: brand + live summary of the choices (desktop); compact header on mobile -->
+  <aside class="bk-aside" aria-label="סיכום התור">
+    <div class="bk-aside-top">
+      <a class="bk-logo" href="../" aria-label="דבי מנחם – חזרה לאתר"><img src="../assets/img/logo.webp" width="207" height="62" alt="דבי מנחם – עיסוי ורפלקסולוגיה"></a>
+      <a class="bk-back-site" href="../">חזרה לאתר</a>
+    </div>
+    <div class="bk-aside-body">
+      <p class="bk-overline"><i></i><span>קביעת טיפול · מגדל העמק</span></p>
+      <p class="bk-aside-title">רגע של שקט,<br>במועד שנוח לך.</p>
+      <ol class="bk-path" id="bk-path">
+        <li data-step="1"><b>01</b><span class="k">הטיפול</span><span class="v" data-sum="service">—</span></li>
+        <li data-step="2"><b>02</b><span class="k">היום והשעה</span><span class="v" data-sum="when">—</span></li>
+        <li data-step="3"><b>03</b><span class="k">הפרטים שלך</span><span class="v" data-sum="who">—</span></li>
+        <li data-step="4"><b>04</b><span class="k">אישור</span><span class="v" data-sum="done">—</span></li>
+      </ol>
+    </div>
+    <div class="bk-aside-foot">
+      <img src="../assets/lotus-small.svg" alt="" aria-hidden="true">
+      <p>יש שאלה לפני? <a href="https://wa.me/972584502900" target="_blank" rel="noopener noreferrer">כתבי לי בוואטסאפ</a></p>
+    </div>
+  </aside>
+
+  <main class="bk-main" id="bk-main" tabindex="-1">
+    <div class="bk-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="bk-stage" id="bk-stage" aria-live="polite">
+      <p class="bk-loading">רגע, טוענת את הטיפולים…</p>
+    </div>
+    <noscript><p class="bk-error-box">כדי לקבוע תור צריך להפעיל JavaScript. אפשר גם לכתוב לי בוואטסאפ: 058-450-2900.</p></noscript>
+  </main>
+</div>
+
+<div class="bk-bar" id="bk-bar" hidden>
+  <p class="bk-bar-sum" id="bk-bar-sum"></p>
+  <button class="bk-cta" type="button" id="bk-next" disabled><span>המשך</span><i aria-hidden="true"><img src="../assets/icon-arrow.svg" alt=""></i></button>
+</div>
+
+<script src="booking.js?v=1" defer></script>
+</body>
+</html>

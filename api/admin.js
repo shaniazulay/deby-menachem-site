@@ -1,0 +1,173 @@
+// Admin API for Debi. Every action except `me` and `login` needs the signed session cookie.
+// GET  /api/admin?action=me|appointments|settings|vouchers
+// POST /api/admin { action: login|logout|create|status|move|config|service|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
+import { getStore } from '../lib/booking/store.js';
+import { nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
+import { syncCalendar } from '../lib/booking/integrations.js';
+import { send, fail, body, query, clientIp, apptLink, sameOrigin, adminConfigured, checkPassword, isAdmin, sessionCookie, clearCookie } from '../lib/booking/http.js';
+
+const okMin = (m) => Number.isInteger(m) && m >= 0 && m < 1440;
+const STATUSES = ['confirmed', 'cancelled', 'no_show'];
+
+export default async function handler(req, res) {
+  try {
+    const isPost = req.method === 'POST';
+    if (!isPost && req.method !== 'GET') return fail(res, 405, 'method');
+    if (isPost && !sameOrigin(req)) return fail(res, 403, 'origin');
+    const input = isPost ? await body(req) : query(req);
+    const action = String(input.action || '');
+    const store = getStore();
+
+    if (action === 'me') return send(res, 200, { ok: true, admin: isAdmin(req), configured: adminConfigured() });
+
+    if (action === 'login' && isPost) {
+      if (!adminConfigured()) return fail(res, 503, 'not_configured');
+      const n = await store.hit('login:' + ipHash(clientIp(req), process.env.ADMIN_SECRET));
+      if (n > 10) return fail(res, 429, 'rate');
+      if (!checkPassword(input.password)) return fail(res, 401, 'password');
+      return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req) });
+    }
+    if (action === 'logout' && isPost) return send(res, 200, { ok: true }, { 'Set-Cookie': clearCookie() });
+
+    if (!isAdmin(req)) return fail(res, 401, 'auth');
+    const now = nowIL();
+
+    /* ---------- reads ---------- */
+    if (!isPost) {
+      if (action === 'appointments') {
+        const from = isDate(input.from) ? input.from : now.date;
+        const to = isDate(input.to) && input.to >= from ? input.to : addDays(from, 6);
+        const list = await store.listAppointments(from, to);
+        return send(res, 200, { ok: true, today: now.date, nowMin: now.min, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token) })) });
+      }
+      if (action === 'settings') {
+        const [config, services, blocks, extras] = await Promise.all([store.getConfig(), store.listServices(), store.listBlocks(now.date), store.listExtras(now.date)]);
+        return send(res, 200, { ok: true, today: now.date, config, services, blocks, extras });
+      }
+      if (action === 'vouchers') {
+        const [vouchers, services] = await Promise.all([store.listVouchers(), store.listServices()]);
+        return send(res, 200, { ok: true, today: now.date, vouchers, services });
+      }
+      return fail(res, 400, 'action');
+    }
+
+    /* ---------- writes ---------- */
+    switch (action) {
+      case 'create': {
+        const services = await store.listServices();
+        const s = services.find((x) => x.id === input.serviceId);
+        const name = cleanName(input.name), phone = normalizePhone(input.phone);
+        const startMin = Number(input.startMin);
+        if (!s || !name || !phone || !isDate(input.date) || !okMin(startMin)) return fail(res, 400, 'fields');
+        let voucherCode = null;
+        if (input.voucher) {
+          voucherCode = normalizeVoucher(input.voucher);
+          const v = voucherCode && await store.getVoucher(voucherCode);
+          if (!v || v.status !== 'active') return fail(res, 400, 'voucher');
+        }
+        try {
+          let a = await store.insertAppointment({
+            token: newToken(), serviceId: s.id, serviceName: s.name, date: input.date, startMin, durationMin: s.durationMin,
+            name, phone, voucherCode, price: voucherCode ? 0 : s.price, status: 'confirmed', source: 'admin',
+            note: String(input.note || '').slice(0, 300) || null
+          });
+          if (voucherCode) await store.claimVoucher(voucherCode, a.id);
+          const id = await syncCalendar(a, apptLink(req, a.token));
+          if (id) a = await store.updateAppointment(a.id, { gcalEventId: id });
+          return send(res, 200, { ok: true, appointment: { ...a, link: apptLink(req, a.token) } });
+        } catch (e) {
+          if (e.code === 'SLOT_TAKEN') return fail(res, 409, 'taken');
+          throw e;
+        }
+      }
+      case 'status':
+      case 'move': {
+        const a = await store.getById(String(input.id || ''));
+        if (!a) return fail(res, 404, 'notfound');
+        let patch;
+        if (action === 'status') {
+          if (!STATUSES.includes(input.status)) return fail(res, 400, 'fields');
+          patch = { status: input.status, cancelledAt: input.status === 'cancelled' ? new Date().toISOString() : null };
+        } else {
+          const startMin = Number(input.startMin);
+          if (!isDate(input.date) || !okMin(startMin)) return fail(res, 400, 'fields');
+          patch = { date: input.date, startMin };
+        }
+        let u;
+        try { u = await store.updateAppointment(a.id, patch); } catch (e) { if (e.code === 'SLOT_TAKEN') return fail(res, 409, 'taken'); throw e; }
+        if (action === 'status' && a.voucherCode && input.status === 'cancelled') await store.updateVoucher(a.voucherCode, { status: 'active', appointmentId: null, redeemedAt: null });
+        const id = await syncCalendar(u, apptLink(req, u.token));
+        if (id !== u.gcalEventId) u = await store.updateAppointment(u.id, { gcalEventId: id });
+        return send(res, 200, { ok: true, appointment: { ...u, link: apptLink(req, u.token) } });
+      }
+      case 'config': {
+        const c = input.config || {};
+        const cur = await store.getConfig();
+        const hours = Array.isArray(c.hours) && c.hours.length === 7 && c.hours.every((d) => Array.isArray(d) && d.every(okMin))
+          ? c.hours.map((d) => [...new Set(d)].sort((x, y) => x - y)) : cur.hours;
+        const num = (v, lo, hi, dflt) => (Number.isInteger(v) && v >= lo && v <= hi ? v : dflt);
+        const texts = {};
+        for (const k of ['address', 'prep', 'policy']) texts[k] = String(c.texts?.[k] ?? cur.texts[k]).slice(0, 600);
+        const next = {
+          hours, texts,
+          horizonDays: num(c.horizonDays, 7, 365, cur.horizonDays),
+          minLeadMin: num(c.minLeadMin, 0, 2880, cur.minLeadMin),
+          cancelWindowH: num(c.cancelWindowH, 0, 168, cur.cancelWindowH),
+          maxFuturePerPhone: num(c.maxFuturePerPhone, 1, 20, cur.maxFuturePerPhone)
+        };
+        await store.saveConfig(next);
+        return send(res, 200, { ok: true, config: next });
+      }
+      case 'service': {
+        const s = input.service || {};
+        const services = await store.listServices();
+        const cur = services.find((x) => x.id === s.id);
+        if (!cur) return fail(res, 404, 'notfound');
+        const next = {
+          ...cur,
+          name: String(s.name ?? cur.name).trim().slice(0, 60) || cur.name,
+          price: s.price === null || s.price === '' ? null : Number.isInteger(Number(s.price)) ? Number(s.price) : cur.price,
+          durationMin: [30, 45, 60, 75, 90, 120].includes(Number(s.durationMin)) ? Number(s.durationMin) : cur.durationMin,
+          active: typeof s.active === 'boolean' ? s.active : cur.active,
+          note: String(s.note ?? cur.note ?? '').slice(0, 400)
+        };
+        await store.saveService(next);
+        return send(res, 200, { ok: true, service: next });
+      }
+      case 'addBlock': {
+        const { dateFrom, dateTo = dateFrom } = input;
+        const whole = input.startMin == null || input.startMin === '';
+        const startMin = whole ? null : Number(input.startMin), endMin = whole ? null : Number(input.endMin);
+        if (!isDate(dateFrom) || !isDate(dateTo) || dateTo < dateFrom || (!whole && !(okMin(startMin) && endMin > startMin && endMin <= 1440))) return fail(res, 400, 'fields');
+        await store.addBlock({ dateFrom, dateTo, startMin, endMin, note: String(input.note || '').slice(0, 80) });
+        return send(res, 200, { ok: true });
+      }
+      case 'removeBlock': await store.removeBlock(String(input.id)); return send(res, 200, { ok: true });
+      case 'addExtra': {
+        const startMin = Number(input.startMin);
+        if (!isDate(input.date) || !okMin(startMin)) return fail(res, 400, 'fields');
+        await store.addExtra({ date: input.date, startMin });
+        return send(res, 200, { ok: true });
+      }
+      case 'removeExtra': await store.removeExtra(String(input.id)); return send(res, 200, { ok: true });
+      case 'voucher': {
+        const services = await store.listServices();
+        const serviceId = input.serviceId && services.some((s) => s.id === input.serviceId) ? input.serviceId : null;
+        const expiresOn = isDate(input.expiresOn) ? input.expiresOn : addDays(now.date, 365);
+        const v = { code: newVoucherCode(), serviceId, recipient: String(input.recipient || '').slice(0, 60) || null,
+          note: String(input.note || '').slice(0, 200) || null, expiresOn, status: 'active' };
+        await store.insertVoucher(v);
+        return send(res, 200, { ok: true, voucher: v });
+      }
+      case 'voucherStatus': {
+        if (!['active', 'redeemed', 'cancelled'].includes(input.status)) return fail(res, 400, 'fields');
+        await store.updateVoucher(String(input.code), { status: input.status, redeemedAt: input.status === 'redeemed' ? new Date().toISOString() : null });
+        return send(res, 200, { ok: true });
+      }
+      default: return fail(res, 400, 'action');
+    }
+  } catch (e) {
+    console.error(e);
+    fail(res, e.status || 500, 'server');
+  }
+}

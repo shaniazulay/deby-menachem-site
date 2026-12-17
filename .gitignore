@@ -5,3 +5,6 @@ design-src/
 .DS_Store
 Thumbs.db
 .claude/
+.data/
+.env
+.env.local
