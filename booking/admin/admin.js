@@ -13,6 +13,18 @@
     ['hours', 'שעות והגדרות', 'שעות', 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2'], ['services', 'טיפולים', 'טיפולים', 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'],
     ['vouchers', 'שוברים', 'שוברים', 'M4 8h16v4a2 2 0 0 0 0 4v0H4v0a2 2 0 0 0 0-4zM4 8v8M10 8v12'], ['report', 'הכנסות', 'הכנסות', 'M5 20V11M12 20V5M19 20v-6']];
   var DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  /* line icons in the stroke weight of the tab icons – replace the emoji that made the UI look generic */
+  var ICONS = {
+    plus: 'M12 5v14M5 12h14', bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
+    share: 'M4 10v4h3l6 4V6l-6 4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
+    unlock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 5.8-1.1', check: 'M5 12.5l4.5 4.5L19 7.5', chat: 'M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.6z',
+    move: 'M7 7h11l-3-3M17 17H6l3 3', x: 'M6.5 6.5l11 11M17.5 6.5l-11 11', more: 'M6 12h.01M12 12h.01M18 12h.01',
+    ext: 'M14 4h6v6M20 4l-8.5 8.5M18 14v6H4V6h6', out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', undo: 'M9 7L5 11l4 4M5 11h9.5a4.5 4.5 0 0 1 0 9H12',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', prev: 'M9 6l6 6-6 6', next: 'M15 6l-6 6 6 6',
+    inbox: 'M4 13l2.2-8h11.6l2.2 8v6H4zM4 13h5l1 2h4l1-2h5', userx: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 20a6.5 6.5 0 0 1 13 0M17 8l4 4M21 8l-4 4'
+  };
+  function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[n] + '"/></svg>'; }
+  var SUBS = { blocks: 'ימים ושעות שבהם אי אפשר לקבוע תור', hours: 'שעות התחלה קבועות וכללי הזימון', services: 'מה מוצג בעמוד הזימון – משכים ומחירים', vouchers: 'שוברי מתנה: יצירה, מעקב ומימוש', report: 'הכנסות, טיפולים ולקוחות לפי חודש' };
 
   var S = {
     tab: tabFromHash(), view: window.innerWidth < 700 ? 'day' : 'list', day: null, dstart: null, range: 'upcoming', q: '', showCancelled: false,
@@ -37,7 +49,7 @@
   function isPast(a) { return a.date < S.today || (a.date === S.today && a.startMin + a.durationMin <= S.nowMin); }
   function main() { return document.getElementById('ad-main'); }
   function setMain(html) { main().innerHTML = html; }
-  function loading() { setMain('<p class="ad-loading" role="status">טוענת…</p>'); }
+  function loading() { setMain('<div class="ad-skel" role="status" aria-label="טוענת"><i></i><i></i><i></i><i></i></div>'); }
 
   function api(action, body) {
     return fetch('/api/admin', {
@@ -63,6 +75,8 @@
   function toast(msg, act) {
     var old = document.querySelector('.ad-toast'); if (old) old.remove();
     var t = document.createElement('div'); t.className = 'ad-toast' + (act ? ' act' : ''); t.setAttribute('role', 'status');
+    var ok = /\s?✓$/.test(msg); msg = msg.replace(/\s?✓$/, '');
+    if (ok) { t.classList.add('ok'); t.insertAdjacentHTML('afterbegin', ic('check')); }
     var sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
     if (act) { var b = document.createElement('button'); b.type = 'button'; b.textContent = act.label; b.onclick = function () { t.remove(); act.fn(); }; t.appendChild(b); }
     document.body.appendChild(t); setTimeout(function () { t.remove(); }, act ? 7000 : 2600);
@@ -103,7 +117,7 @@
 
   /* ---------- login ---------- */
   function login() {
-    app.innerHTML = '<div class="ad-login"><img src="../../assets/img/logo.webp" alt="דבי מנחם"><h1 class="bk-aside-title">ניהול תורים</h1>' +
+    app.innerHTML = '<div class="ad-login"><img src="../../assets/img/logo.webp" alt="דבי מנחם"><p class="ad-over">אזור אישי</p><h1>ניהול תורים</h1>' +
       '<form id="lf"><div><label for="pw">סיסמה</label><input id="pw" type="password" autocomplete="current-password" required></div>' +
       '<p class="ad-msg" role="alert"></p><button class="ad-btn pink">כניסה</button></form></div>';
     var f = document.getElementById('lf');
@@ -121,14 +135,18 @@
 
   /* ---------- shell ---------- */
   function shell() {
-    app.innerHTML = '<header class="ad-top"><a href="../../" class="ad-logo"><img src="../../assets/img/logo.webp" alt="דבי מנחם – לאתר"></a><h1>ניהול תורים</h1>' +
-      '<a class="ad-btn ghost sm" href="../" target="_blank" rel="noopener">עמוד הזימון ↗</a>' +
-      '<button class="ad-btn ghost sm" type="button" id="logout">יציאה</button></header>' +
+    app.innerHTML = '<a class="skip" href="#ad-main">דילוג לתוכן</a><div class="ad-shell"><aside class="ad-side">' +
+      '<a href="../../" class="ad-brand"><img src="../../assets/img/logo.webp" alt="דבי מנחם – לאתר"></a><p class="ad-side-h">ניהול</p>' +
       '<nav class="ad-tabs" aria-label="אזורי הניהול">' + TABS.map(function (t) {
-        return '<button type="button" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + t[3] + '"/></svg>' +
+        return '<button type="button" aria-label="' + t[1] + '" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + t[3] + '"/></svg>' +
           '<span class="lb">' + t[1] + '</span><span class="lb-s" aria-hidden="true">' + t[2] + '</span><span class="tb"></span></button>';
-      }).join('') + '</nav><main class="ad-main" id="ad-main" tabindex="-1"></main>';
-    document.getElementById('logout').onclick = function () { guard().then(function (go) { if (go) api('logout', {}).then(login); }); };
+      }).join('') + '</nav><div class="ad-side-foot"><a class="ad-navlink" href="../" target="_blank" rel="noopener">' + ic('ext') + 'עמוד הזימון</a>' +
+      '<button class="ad-navlink" type="button" data-logout>' + ic('out') + 'יציאה</button></div></aside>' +
+      '<div class="ad-body"><header class="ad-top"><a href="../../" class="ad-logo"><img src="../../assets/img/logo.webp" alt="דבי מנחם – לאתר"></a>' +
+      '<a class="ad-icon-btn" href="../" target="_blank" rel="noopener" aria-label="עמוד הזימון (בחלון חדש)">' + ic('ext') + '</a>' +
+      '<button class="ad-icon-btn" type="button" data-logout aria-label="יציאה">' + ic('out') + '</button></header>' +
+      '<div class="ad-ph" id="ad-ph"></div><main class="ad-main" id="ad-main" tabindex="-1"></main></div></div>';
+    app.querySelectorAll('[data-logout]').forEach(function (b) { b.onclick = function () { guard().then(function (go) { if (go) api('logout', {}).then(login); }); }; });
     app.querySelector('.ad-tabs').addEventListener('click', function (e) {
       var b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === S.tab) return;
       guard().then(function (go) {
@@ -159,7 +177,22 @@
   }
   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+  /* page header: a greeting and today's summary on the calendar, a title + one line elsewhere */
+  function greeting() { var h = new Date().getHours(); return h >= 5 && h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'; }
+  function pageHead() {
+    var ph = document.getElementById('ad-ph'); if (!ph) return;
+    var td = S.today || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+    if (S.tab === 'cal') {
+      var L = (S.tdy || []).filter(function (a) { return !isPast(a); }), all = (S.tdy || []).length, nx = L[0];
+      var sub = !S.tdy ? '' : !all ? 'אין תורים היום' : (all === 1 ? 'תור אחד היום' : all + ' תורים היום') + (!nx ? ' · כולם מאחורייך' : nx.startMin <= S.nowMin ? ' · עכשיו: ' + first(nx.name) + ', עד ' + tm(nx.startMin + nx.durationMin) : ' · הבא ב-' + tm(nx.startMin) + ' עם ' + first(nx.name));
+      ph.innerHTML = '<p class="ad-over">' + esc(dateHe(td)) + '</p><h1>' + greeting() + ', דבי</h1>' + (sub ? '<p class="ad-sub">' + esc(sub) + '</p>' : '');
+    } else {
+      var t = TABS.filter(function (x) { return x[0] === S.tab; })[0];
+      ph.innerHTML = '<p class="ad-over">ניהול</p><h1>' + t[1] + '</h1><p class="ad-sub">' + SUBS[S.tab] + '</p>';
+    }
+  }
   function route() {
+    pageHead();
     var m = main(), n = m.cloneNode(false); m.replaceWith(n);
     S.dirty = false;
     loading();
@@ -193,14 +226,19 @@
       q = S.range === 'past' ? { from: addDays(S.today, -60), to: addDays(S.today, -1) } : { from: S.today, to: addDays(S.today, 120) };
     }
     var t1 = addDays(S.today, 1);
-    Promise.all([get('appointments', q), loadSettings(), get('appointments', { from: t1, to: t1 })]).then(function (res) {
-      if (res[2].ok) S.tmr = res[2].appointments.filter(function (a) { return a.status === 'confirmed'; });
+    Promise.all([get('appointments', q), loadSettings(), get('appointments', { from: S.today, to: t1 })]).then(function (res) {
+      if (res[2].ok) {
+        var two = res[2].appointments.filter(function (a) { return a.status === 'confirmed'; });
+        S.tmr = two.filter(function (a) { return a.date === t1; });
+        S.tdy = two.filter(function (a) { return a.date === S.today; }).sort(function (a, b) { return a.startMin - b.startMin; });
+      }
       var r = res[0];
       if (!r.ok) return failView(r, cal);
       if (!res[1].ok) return failView(res[1], cal);
       S.today = r.today; S.nowMin = r.nowMin || 0;
       S.appts = r.appointments.slice().sort(function (a, b) { return a.date === b.date ? a.startMin - b.startMin : a.date < b.date ? -1 : 1; });
       if (S.range === 'past' && S.view === 'list') S.appts.reverse();
+      if (S.tab === 'cal') pageHead();
       drawCal();
     });
   }
@@ -212,8 +250,8 @@
       [['day', 'יום'], ['list', 'רשימה'], ['week', 'שבוע'], ['month', 'חודש']].map(function (v) {
         return '<button type="button" data-view="' + v[0] + '" aria-pressed="' + (S.view === v[0]) + '">' + v[1] + '</button>';
       }).join('') + '</div><div class="ad-bar-end">' +
-      (grid ? '<button class="ad-btn ghost' + (S.blockMode ? ' on' : '') + '" type="button" id="block-mode" aria-pressed="' + !!S.blockMode + '">' + (S.blockMode ? '✓ סיום חסימות' : '🔒 חסימת שעות') + '</button>' : '') +
-      remindBtn() + '<button class="ad-btn ghost" type="button" id="share-free">📣 שיתוף תורים פנויים</button><button class="ad-btn pink" type="button" id="new-appt">+ תור ידני</button></div></div>' +
+      (grid ? '<button class="ad-btn ghost' + (S.blockMode ? ' on' : '') + '" type="button" id="block-mode" aria-pressed="' + !!S.blockMode + '">' + (S.blockMode ? ic('check') + 'סיום חסימות' : ic('lock') + 'חסימת שעות') + '</button>' : '') +
+      remindBtn() + '<button class="ad-btn ghost" type="button" id="share-free">' + ic('share') + 'שיתוף תורים פנויים</button><button class="ad-btn pink" type="button" id="new-appt" aria-label="תור ידני חדש">' + ic('plus') + '<span class="lbl">תור ידני</span></button></div></div>' +
       (S.blockMode ? '<div class="ad-blockbar" role="status"><b>מצב חסימה פעיל.</b> ' + (S.view === 'week'
         ? 'לחיצה על "לחסום" חוסמת את השעה, על "לשחרר" פותחת אותה שוב, על "+ לפתוח" מוסיפה שעה חריגה, ועל שם היום – חוסמת או משחררת את כל היום. כל שינוי נשמר מיד, ואפשר לבטל אותו מההודעה למטה.'
         : 'לחיצה על יום חוסמת או משחררת את כל היום. לשעות בודדות – בתצוגת שבוע. כל שינוי נשמר מיד, ואפשר לבטל אותו מההודעה למטה.') + '</div>' : '');
@@ -224,7 +262,7 @@
   /* day view (the phone's home): a strip of 14 days + the chosen day's schedule, slot by slot */
   function drawDay() {
     var M = model(), live = S.appts.filter(function (a) { return a.status !== 'cancelled'; });
-    var strip = '<div class="ad-strip-nav"><button class="ad-btn ghost sm" type="button" data-ds="-7" aria-label="שבוע קודם">→</button>' +
+    var strip = '<div class="ad-strip-nav"><button class="ad-btn ghost sm" type="button" data-ds="-7" aria-label="שבוע קודם">' + ic('prev') + '</button>' +
       '<div class="ad-strip" role="tablist" aria-label="בחירת יום">';
     for (var i = 0; i < 14; i++) {
       var d = addDays(S.dstart, i), n = live.filter(function (a) { return a.date === d; }).length;
@@ -232,25 +270,36 @@
       strip += '<button type="button" role="tab" class="ad-sday' + (d === S.day ? ' on' : '') + (d === S.today ? ' today' : '') + (closed ? ' closed' : '') + '" data-dday="' + d + '" aria-selected="' + (d === S.day) + '" aria-label="' +
         esc(dateHe(d)) + ', ' + (n === 1 ? 'תור אחד' : n ? n + ' תורים' : 'אין תורים') + '"><small>' + (d === S.today ? 'היום' : DAYS_S[dow(d)]) + '</small><b>' + +d.slice(8) + '</b><i>' + (n ? n : '') + '</i></button>';
     }
-    strip += '</div><button class="ad-btn ghost sm" type="button" data-ds="7" aria-label="שבוע הבא">←</button></div>';
+    strip += '</div><button class="ad-btn ghost sm" type="button" data-ds="7" aria-label="שבוע הבא">' + ic('next') + '</button></div>';
     var d0 = S.day, list = live.filter(function (a) { return a.date === d0; });
     var times = M.slots(d0).slice(); list.forEach(function (a) { if (times.indexOf(a.startMin) < 0) times.push(a.startMin); });
     times.sort(function (a, b) { return a - b; });
-    var db = M.dayBlock(d0), freeN = 0, rows = '';
+    var db = M.dayBlock(d0), freeN = 0, rows = '', nowDone = d0 !== S.today;
+    var nowLine = function () { nowDone = true; return '<div class="ad-now" aria-label="עכשיו ' + tm(S.nowMin) + '"><span>' + tm(S.nowMin) + '</span></div>'; };
+    var gone = [], flush = function () {
+      if (!gone.length) return;
+      rows += '<div class="ad-tl ad-gone"><span class="t">' + tm(gone[0]) + '</span><span class="ad-slot off past">' + (gone.length === 1 ? 'עבר' : 'עד ' + tm(gone[gone.length - 1]) + ' · ' + gone.length + ' שעות שעברו') + '</span></div>';
+      gone = [];
+    };
     times.forEach(function (m) {
       var here = list.filter(function (a) { return a.startMin === m; });
+      if (!here.length && M.covered(d0, m, live)) return;
+      if (!here.length && M.past(d0, m)) { gone.push(m); return; }
+      flush();
+      if (!nowDone && m > S.nowMin) rows += nowLine();
       if (here.length) { rows += '<div class="ad-tl appt">' + here.map(apptCard).join('') + '</div>'; return; }
-      if (M.covered(d0, m, live)) return;
-      var past = M.past(d0, m), blk = M.block(d0, m), cell;
-      if (past) cell = '<span class="ad-slot off past">עבר</span>';
+      var past = false, blk = M.block(d0, m), cell;
+      if (past) cell = '';
       else if (blk) cell = '<span class="ad-slot off">חסום' + (blk.note ? ' · ' + esc(blk.note) : '') + '</span>';
-      else { freeN++; cell = '<button type="button" class="ad-slot free" data-free="' + d0 + '|' + m + '">פנוי · <b>+ קביעת תור</b></button>'; }
+      else { freeN++; cell = '<button type="button" class="ad-slot free" data-free="' + d0 + '|' + m + '"><span>פנוי</span><b>' + ic('plus') + 'קביעת תור</b></button>'; }
       rows += '<div class="ad-tl"><span class="t">' + tm(m) + '</span>' + cell + '</div>';
     });
+    flush();
+    if (!nowDone && rows) rows += nowLine();
     var cnt = list.filter(function (a) { return a.status === 'confirmed'; }).length;
     var head = '<div class="ad-dayh"><h3>' + esc(dateHe(d0)) + (relDay(d0) ? ' <span class="rel">' + relDay(d0) + '</span>' : '') + '</h3><p>' +
       (cnt === 1 ? 'תור אחד' : cnt ? cnt + ' תורים' : 'אין תורים') + (db ? ' · היום חסום' : times.length ? ' · ' + (freeN === 1 ? 'שעה פנויה אחת' : freeN ? freeN + ' שעות פנויות' : 'אין שעות פנויות') : ' · יום סגור') + '</p>' +
-      (freeN ? '<button class="ad-btn ghost sm" type="button" data-shareday="' + d0 + '">📣 לפרסם את הפנויים ביום הזה</button>' : '') + '</div>';
+      (freeN ? '<button class="ad-btn ghost sm" type="button" data-shareday="' + d0 + '">' + ic('share') + 'לפרסם את הפנויים ביום הזה</button>' : '') + '</div>';
     document.getElementById('cal-body').innerHTML = strip + head + (rows || '<p class="ad-empty ad-empty-big">' + (db ? 'היום הזה חסום' + (db.note ? ' (' + esc(db.note) + ')' : '') + '.' : 'אין שעות פתוחות ביום הזה. אפשר לפתוח שעה חריגה בלשונית "חסימות וחופשות".') + '</p>');
     var on = document.querySelector('.ad-sday.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
@@ -298,8 +347,8 @@
   }
 
   function drawWeek() {
-    var html = '<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-w="-7" aria-label="שבוע קודם">→</button><strong>' +
-      dShort(S.week) + ' – ' + dShort(addDays(S.week, 6)) + '</strong><button class="ad-btn ghost sm" type="button" data-w="7" aria-label="שבוע הבא">←</button></div>' +
+    var html = '<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-w="-7" aria-label="שבוע קודם">' + ic('prev') + '</button><strong>' +
+      dShort(S.week) + ' – ' + dShort(addDays(S.week, 6)) + '</strong><button class="ad-btn ghost sm" type="button" data-w="7" aria-label="שבוע הבא">' + ic('next') + '</button></div>' +
       '<div class="ad-row ad-week-tools"><button class="ad-btn ghost sm" type="button" data-w="0">השבוע</button>' +
       '<label class="ad-jump">מעבר לתאריך <input type="date" id="jump" value="' + S.week + '"></label></div>';
     html += weekGrid();
@@ -341,7 +390,7 @@
     var html = legend() + '<div class="ad-grid-wrap"><table class="ad-grid' + (bm ? ' blocking' : '') + '"><thead><tr><th class="tcol" scope="col">שעה</th>' + days.map(function (d) {
       var rel = relDay(d), db = M.dayBlock(d);
       var inner = '<b>' + DAYS[dow(d)] + '</b><span>' + dShort(d) + (rel ? ' · ' + rel : '') + '</span>' + (db ? '<em>כל היום חסום</em>' : '');
-      if (bm && d >= S.today) inner = '<button type="button" class="ad-dayhead" data-day="' + d + '" aria-label="' + (db ? 'שחרור' : 'חסימה') + ' של ' + esc(dateHe(d)) + ' כולו">' + inner + '<i>' + (db ? '🔓 לשחרר יום' : '🔒 לחסום יום') + '</i></button>';
+      if (bm && d >= S.today) inner = '<button type="button" class="ad-dayhead" data-day="' + d + '" aria-label="' + (db ? 'שחרור' : 'חסימה') + ' של ' + esc(dateHe(d)) + ' כולו">' + inner + '<i>' + (db ? ic('unlock') + 'לשחרר יום' : ic('lock') + 'לחסום יום') + '</i></button>';
       return '<th scope="col"' + (d === S.today ? ' class="today"' : '') + '>' + inner + '</th>';
     }).join('') + '</tr></thead><tbody>';
     mins.forEach(function (m) {
@@ -358,9 +407,9 @@
         var open = M.open(d, m), blk = open && M.block(d, m), cell;
         if (M.covered(d, m, live)) cell = '<span class="ad-cell taken thin">תפוס</span>';
         else if (past) cell = open ? '<span class="ad-cell off past">עבר</span>' : '<span class="ad-cell off past"></span>';
-        else if (!open) cell = bm ? '<button type="button" class="ad-cell off add" data-open="' + key + '" aria-label="פתיחת שעה חריגה – ' + when + '">+ לפתוח</button>' : '<span class="ad-cell off" aria-label="סגור"></span>';
-        else if (blk) cell = bm ? '<button type="button" class="ad-cell off blk" data-unblock="' + key + '" aria-label="שחרור החסימה – ' + when + '">🔓 לשחרר</button>' : '<span class="ad-cell off">חסום</span>';
-        else if (bm) cell = '<button type="button" class="ad-cell free lock" data-lock="' + key + '" aria-label="חסימה – ' + when + '">🔒 ' + (M.hours(d).indexOf(m) > -1 ? 'לחסום' : 'לסגור') + '</button>';
+        else if (!open) cell = bm ? '<button type="button" class="ad-cell off add" data-open="' + key + '" aria-label="פתיחת שעה חריגה – ' + when + '">' + ic('plus') + 'לפתוח</button>' : '<span class="ad-cell off" aria-label="סגור"></span>';
+        else if (blk) cell = bm ? '<button type="button" class="ad-cell off blk" data-unblock="' + key + '" aria-label="שחרור החסימה – ' + when + '">' + ic('unlock') + 'לשחרר</button>' : '<span class="ad-cell off">חסום</span>';
+        else if (bm) cell = '<button type="button" class="ad-cell free lock" data-lock="' + key + '" aria-label="חסימה – ' + when + '">' + ic('lock') + (M.hours(d).indexOf(m) > -1 ? 'לחסום' : 'לסגור') + '</button>';
         else cell = '<button type="button" class="ad-cell free" data-free="' + key + '" aria-label="פנוי – ' + when + ', קביעת תור">פנוי</button>';
         html += '<td class="' + cls + '">' + cell + '</td>';
       });
@@ -373,8 +422,8 @@
   function drawMonth() {
     var M = model(), live = S.appts.filter(function (a) { return a.status !== 'cancelled'; }), bm = S.blockMode;
     var m1 = S.month + '-01', last = monthEnd(S.month), start = addDays(m1, -dow(m1));
-    var html = '<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-mo="-1" aria-label="חודש קודם">→</button><strong>' + monthName(S.month) +
-      '</strong><button class="ad-btn ghost sm" type="button" data-mo="1" aria-label="חודש הבא">←</button></div>' +
+    var html = '<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-mo="-1" aria-label="חודש קודם">' + ic('prev') + '</button><strong>' + monthName(S.month) +
+      '</strong><button class="ad-btn ghost sm" type="button" data-mo="1" aria-label="חודש הבא">' + ic('next') + '</button></div>' +
       '<div class="ad-row ad-week-tools"><button class="ad-btn ghost sm" type="button" data-mo="0">החודש</button><span class="ad-hint ad-hint-inline">' + (bm ? '' : 'לחיצה על יום פותחת את השבוע שלו') + '</span></div>' +
       legend(true) + '<div class="ad-month' + (bm ? ' blocking' : '') + '"><div class="ad-mhead">' + DAYS.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div><div class="ad-mgrid">';
     for (var d = start; d <= last || dow(d) !== 0; d = addDays(d, 1)) {
@@ -388,7 +437,7 @@
         '<span class="n">' + +d.slice(8) + (d === S.today ? ' <small>היום</small>' : '') + '</span>' +
         (list.length ? '<span class="ap">' + list.slice(0, 3).map(function (a) { return '<i' + (a.status === 'no_show' ? ' class="ns"' : '') + '>' + tm(a.startMin) + ' ' + esc(first(a.name)) + '</i>'; }).join('') +
           (list.length > 3 ? '<i class="more">ועוד ' + (list.length - 3) + '</i>' : '') + '</span><span class="cnt">' + list.length + '</span>' : '') +
-        (label ? '<span class="st">' + label + '</span>' : '') + (bm && !past ? '<span class="bm">' + (db ? '🔓 לשחרר' : '🔒 לחסום') + '</span>' : '') + '</button>';
+        (label ? '<span class="st">' + label + '</span>' : '') + (bm && !past ? '<span class="bm">' + (db ? ic('unlock') + 'לשחרר' : ic('lock') + 'לחסום') + '</span>' : '') + '</button>';
     }
     document.getElementById('cal-body').innerHTML = html + '</div></div>';
   }
@@ -501,23 +550,26 @@
     var tags = (conf ? '' : '<span class="ad-tag red">' + A_STATUS[a.status] + '</span>') +
       (a.voucherCode ? '<span class="ad-tag pink">שובר ' + esc(a.voucherCode) + '</span>' : '') +
       (isNew(a) ? '<span class="ad-tag new">חדש</span>' : '') + (a.source === 'admin' ? '<span class="ad-tag">נקבע ידנית</span>' : '') +
-      (a.reminderAt && a.status === 'confirmed' ? '<span class="ad-tag green">🔔 תזכורת נשלחה</span>' : '') +
+      (a.reminderAt && a.status === 'confirmed' ? '<span class="ad-tag green">' + ic('check') + 'תזכורת נשלחה</span>' : '') +
       (a.price ? '<span class="ad-tag">₪' + a.price + '</span>' : '');
-    var B = function (op, label, cls) { return '<button class="ad-btn sm ' + (cls || 'ghost') + '" type="button" data-op="' + op + '" data-id="' + a.id + '">' + label + '</button>'; };
+    var B = function (op, label, cls, i) { return '<button class="ad-btn sm ' + (cls || 'ghost') + '" type="button" data-op="' + op + '" data-id="' + a.id + '">' + (i ? ic(i) : '') + label + '</button>'; };
     var prim = '', more = '';
     if (conf && !past) {
-      prim = B('wa', 'וואטסאפ') + B('move', 'הזזה') + B('cancel', 'ביטול', 'danger');
-      more = B('copy', 'העתקת הקישור של הלקוחה') + '<a class="ad-btn sm ghost" href="' + esc(a.link) + '" target="_blank" rel="noopener">פתיחת עמוד התור ↗</a>' + B('no_show', 'סימון "לא הגיעה"');
+      prim = B('wa', 'וואטסאפ', 'wa', 'chat') + B('move', 'הזזה', '', 'move') + B('cancel', 'ביטול', 'danger', 'x');
+      more = B('copy', 'העתקת הקישור של הלקוחה', '', 'link') + '<a class="ad-btn sm ghost" href="' + esc(a.link) + '" target="_blank" rel="noopener">' + ic('ext') + 'פתיחת עמוד התור</a>' + B('no_show', 'סימון "לא הגיעה"', '', 'userx');
     } else if (conf && past) {
-      prim = B('wa', 'וואטסאפ') + B('no_show', 'לא הגיעה');
-      more = B('move', 'הזזה') + B('copy', 'העתקת הקישור');
+      prim = B('wa', 'וואטסאפ', 'wa', 'chat') + B('no_show', 'לא הגיעה', '', 'userx');
+      more = B('move', 'הזזה', '', 'move') + B('copy', 'העתקת הקישור', '', 'link');
     } else {
-      prim = B('wa', 'וואטסאפ') + B('restore', 'החזרה למאושר');
+      prim = B('wa', 'וואטסאפ', 'wa', 'chat') + B('restore', 'החזרה למאושר', '', 'undo');
     }
-    return '<article class="ad-appt ' + a.status + (past ? ' past' : '') + '"><span class="tm">' + tm(a.startMin) + '<small>' + tm(a.startMin + a.durationMin) + '</small></span>' +
-      '<div><p class="nm">' + esc(a.name) + ' · <a href="tel:' + esc(a.phone) + '" dir="ltr">' + phoneFmt(a.phone) + '</a></p>' +
-      '<p class="sv">' + esc(a.serviceName) + (a.note ? ' · ' + esc(a.note) : '') + '</p>' + (tags ? '<div class="tags">' + tags + '</div>' : '') + '</div>' +
-      '<div class="ops">' + prim + (more ? '<details class="ad-more"><summary class="ad-btn sm ghost">עוד</summary><div>' + more + '</div></details>' : '') + '</div></article>';
+    var nm = String(a.name || '').trim(), hue = 0;
+    for (var k = 0; k < nm.length; k++) hue = (hue + nm.charCodeAt(k)) % 4;
+    var st = isNew(a) ? ' is-new' : '';
+    return '<article class="ad-appt ' + a.status + (past ? ' past' : '') + st + '"><span class="tm">' + tm(a.startMin) + '<small>' + tm(a.startMin + a.durationMin) + '</small></span>' +
+      '<div class="who"><span class="av c' + hue + '" aria-hidden="true">' + esc(nm.charAt(0)) + '</span><div><p class="nm">' + esc(a.name) + '</p>' +
+      '<p class="sv">' + esc(a.serviceName) + ' · <a href="tel:' + esc(a.phone) + '" dir="ltr">' + phoneFmt(a.phone) + '</a>' + (a.note ? '</p><p class="nt">' + esc(a.note) : '') + '</p>' + (tags ? '<div class="tags">' + tags + '</div>' : '') + '</div></div>' +
+      '<div class="ops">' + prim + (more ? '<details class="ad-more"><summary class="ad-btn sm ghost" aria-label="פעולות נוספות" title="פעולות נוספות">' + ic('more') + '</summary><div>' + more + '</div></details>' : '') + '</div></article>';
   }
 
   function serviceOptions(sel, withAny) {
@@ -556,8 +608,8 @@
   /* ---------- tomorrow's reminders: one list, one click per client, marked as sent ---------- */
   function remindBtn() {
     var list = S.tmr || [], left = list.filter(function (a) { return !a.reminderAt; }).length;
-    return '<button class="ad-btn ghost" type="button" id="remind">🔔 תזכורות למחר' +
-      (list.length ? ' <span class="ad-badge' + (left ? '' : ' done') + '">' + (left ? left : '✓') + '</span>' : '') + '</button>';
+    return '<button class="ad-btn ghost" type="button" id="remind">' + ic('bell') + 'תזכורות למחר' +
+      (list.length ? ' <span class="ad-badge' + (left ? '' : ' done') + '">' + (left ? left : ic('check')) + '</span>' : '') + '</button>';
   }
   function sentTime(iso) {
     var d = new Date(iso), opts = { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false };
@@ -684,7 +736,7 @@
             if (!r.ok) return toast(errMsg(r));
             cal();
             waMenu(Object.assign({}, a, { status: 'cancelled' }), 'התור בוטל. לעדכן את ' + first(a.name) + '?');
-            if (a.date >= S.today) toast('השעה התפנתה', { label: '📣 לפרסם שהתפנה תור', fn: function () { shareDialog({ day: a.date }); } });
+            if (a.date >= S.today) toast('השעה התפנתה', { label: 'לפרסם שהתפנה תור', fn: function () { shareDialog({ day: a.date }); } });
           });
         });
     }
@@ -1011,7 +1063,7 @@
       var fresh = S.news.filter(function (a) { return !old[a.id]; });
       if (before >= 0 && fresh.length && !silent) {
         var a = fresh[0];
-        toast('🎉 תור חדש: ' + first(a.name) + ' · ' + (relDay(a.date) || dShort(a.date)) + ' ' + tm(a.startMin), { label: 'לצפייה', fn: newsDialog });
+        toast('תור חדש: ' + first(a.name) + ' · ' + (relDay(a.date) || dShort(a.date)) + ' ' + tm(a.startMin), { label: 'לצפייה', fn: newsDialog });
         if (S.tab === 'cal' && main()) cal();
       } else if (S.tab === 'cal' && document.getElementById('cal-body')) drawNewsBar();
     });
@@ -1020,9 +1072,9 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && document.querySelector('.ad-tabs')) checkNews(); });
   function newsBar() {
     var n = (S.news || []).length; if (!n) return '';
-    return '<div class="ad-news" role="status"><span>🎉 <b>' + (n === 1 ? 'תור חדש אחד' : n + ' תורים חדשים') + '</b> מאז הפעם הקודמת: ' +
+    return '<div class="ad-news" role="status">' + ic('inbox') + '<span><b>' + (n === 1 ? 'תור חדש אחד' : n + ' תורים חדשים') + '</b> מאז הפעם הקודמת: ' +
       S.news.slice(0, 3).map(function (a) { return esc(first(a.name)) + ' (' + (relDay(a.date) || dShort(a.date)) + ' ' + tm(a.startMin) + ')'; }).join(', ') + (n > 3 ? '…' : '') +
-      '</span><span class="ad-row"><button class="ad-btn sm pink" type="button" id="news-open">לצפייה ושליחת אישור</button><button class="ad-btn sm ghost" type="button" id="news-seen">ראיתי ✓</button></span></div>';
+      '</span><span class="ad-row"><button class="ad-btn sm pink" type="button" id="news-open">לצפייה ושליחת אישור</button><button class="ad-btn sm ghost" type="button" id="news-seen">' + ic('check') + 'ראיתי</button></span></div>';
   }
   function drawNewsBar() {
     var old = document.querySelector('.ad-news'); if (old) old.remove();
@@ -1257,8 +1309,8 @@
     var totals = months.map(function (m) { return sum(all.filter(function (a) { return a.status === 'confirmed' && a.date.slice(0, 7) === m; })); });
     var max = Math.max.apply(null, totals.concat([1]));
     var isCur = ym === S.today.slice(0, 7), isFuture = ym > S.today.slice(0, 7);
-    setMain('<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-rm="-1" aria-label="חודש קודם">→</button><strong>' + monthName(ym) + '</strong>' +
-      '<button class="ad-btn ghost sm" type="button" data-rm="1" aria-label="חודש הבא">←</button></div>' +
+    setMain('<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-rm="-1" aria-label="חודש קודם">' + ic('prev') + '</button><strong>' + monthName(ym) + '</strong>' +
+      '<button class="ad-btn ghost sm" type="button" data-rm="1" aria-label="חודש הבא">' + ic('next') + '</button></div>' +
       '<div class="ad-stats ad-rep"><div><b>' + money(sum(done)) + '</b><span>' + (isFuture ? 'הכנסות' : 'הכנסות מטיפולים שהתקיימו') + '</span></div>' +
       (ahead.length ? '<div><b>' + money(sum(ahead)) + '</b><span>צפוי עוד החודש (' + (ahead.length === 1 ? 'תור אחד' : ahead.length + ' תורים') + ')</span></div>' : '') +
       '<div><b>' + conf.length + '</b><span>' + (isCur ? 'טיפולים בחודש (כולל מה שעוד לפנינו)' : 'טיפולים בחודש') + '</span></div><div><b>' + Object.keys(clients).length + '</b><span>לקוחות שונות</span></div></div>' +
