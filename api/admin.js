@@ -22,9 +22,10 @@ export default async function handler(req, res) {
 
     if (action === 'login' && isPost) {
       if (!adminConfigured()) return fail(res, 503, 'not_configured');
-      const n = await store.hit('login:' + ipHash(clientIp(req), process.env.ADMIN_SECRET));
-      if (n > 10) return fail(res, 429, 'rate');
-      if (!checkPassword(input.password)) return fail(res, 401, 'password');
+      // Only wrong passwords count: 10 per hour per IP (a successful login never locks Debi out).
+      const key = 'loginfail:' + ipHash(clientIp(req), process.env.ADMIN_SECRET);
+      if ((await store.countHits(key, 3600000)) >= 10) return fail(res, 429, 'rate');
+      if (!checkPassword(input.password)) { await store.hit(key); return fail(res, 401, 'password'); }
       return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req) });
     }
     if (action === 'logout' && isPost) return send(res, 200, { ok: true }, { 'Set-Cookie': clearCookie() });
