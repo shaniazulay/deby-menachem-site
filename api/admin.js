@@ -139,15 +139,15 @@ export default async function handler(req, res) {
         const whole = input.startMin == null || input.startMin === '';
         const startMin = whole ? null : Number(input.startMin), endMin = whole ? null : Number(input.endMin);
         if (!isDate(dateFrom) || !isDate(dateTo) || dateTo < dateFrom || (!whole && !(okMin(startMin) && endMin > startMin && endMin <= 1440))) return fail(res, 400, 'fields');
-        await store.addBlock({ dateFrom, dateTo, startMin, endMin, note: String(input.note || '').slice(0, 80) });
-        return send(res, 200, { ok: true });
+        const block = await store.addBlock({ dateFrom, dateTo, startMin, endMin, note: String(input.note || '').slice(0, 80) });
+        return send(res, 200, { ok: true, block });
       }
       case 'removeBlock': await store.removeBlock(String(input.id)); return send(res, 200, { ok: true });
       case 'addExtra': {
         const startMin = Number(input.startMin);
         if (!isDate(input.date) || !okMin(startMin)) return fail(res, 400, 'fields');
-        await store.addExtra({ date: input.date, startMin });
-        return send(res, 200, { ok: true });
+        const extra = await store.addExtra({ date: input.date, startMin });
+        return send(res, 200, { ok: true, extra });
       }
       case 'removeExtra': await store.removeExtra(String(input.id)); return send(res, 200, { ok: true });
       case 'voucher': {
