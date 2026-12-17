@@ -56,6 +56,8 @@ create table if not exists appointments (
 -- Two confirmed appointments can never share the same start (race-safe double booking guard).
 create unique index if not exists appointments_slot_unique on appointments (date, start_min) where status = 'confirmed';
 create index if not exists appointments_phone on appointments (phone, date);
+-- A voucher code can sit on only one live (not cancelled) appointment – the last guard against using a voucher twice.
+create unique index if not exists appointments_voucher_unique on appointments (voucher_code) where voucher_code is not null and status <> 'cancelled';
 
 create table if not exists vouchers (
   code           text primary key,          -- DEBI-XXXXXX

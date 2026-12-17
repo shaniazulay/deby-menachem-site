@@ -1,7 +1,7 @@
 // POST /api/book – create an appointment.
 // body: { service, date, startMin, name, phone, voucher?, website? (honeypot) }
 import { getStore } from '../lib/booking/store.js';
-import { nowIL, cleanName, normalizePhone, normalizeVoucher, newToken, ipHash, publicAppointment } from '../lib/booking/core.js';
+import { nowIL, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, ipHash, publicAppointment } from '../lib/booking/core.js';
 import { slotIsFree, isFuture } from '../lib/booking/service.js';
 import { syncCalendar, notifyDebi } from '../lib/booking/integrations.js';
 import { send, fail, body, clientIp, apptLink, sameOrigin } from '../lib/booking/http.js';
@@ -40,9 +40,8 @@ export default async function handler(req, res) {
     let voucher = null;
     if (voucherCode) {
       voucher = await store.getVoucher(voucherCode);
-      const valid = voucher && voucher.status === 'active' && (!voucher.expiresOn || voucher.expiresOn >= now.date) &&
-        (!voucher.serviceId || voucher.serviceId === service.id);
-      if (!valid) return fail(res, 400, 'fields', { fields: { voucher: voucher && voucher.serviceId && voucher.serviceId !== service.id ? 'voucher_service' : 'voucher' } });
+      const problem = voucherProblem(voucher, service.id, now.date);
+      if (problem) return fail(res, 400, 'fields', { fields: { voucher: problem } });
     }
 
     let appt;

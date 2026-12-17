@@ -2,7 +2,7 @@
 // GET  /api/admin?action=me|appointments|settings|vouchers|news
 // POST /api/admin { action: login|logout|create|status|move|config|service|reminder|seen|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
 import { getStore } from '../lib/booking/store.js';
-import { nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
+import { nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
 import { syncCalendar } from '../lib/booking/integrations.js';
 import { send, fail, body, query, clientIp, apptLink, sameOrigin, adminConfigured, checkPassword, isAdmin, sessionCookie, clearCookie } from '../lib/booking/http.js';
 
@@ -68,8 +68,8 @@ export default async function handler(req, res) {
         let voucherCode = null;
         if (input.voucher) {
           voucherCode = normalizeVoucher(input.voucher);
-          const v = voucherCode && await store.getVoucher(voucherCode);
-          if (!v || v.status !== 'active') return fail(res, 400, 'voucher');
+          const problem = voucherCode ? voucherProblem(await store.getVoucher(voucherCode), s.id, nowIL().date) : 'voucher';
+          if (problem) return fail(res, 400, problem);
         }
         try {
           let a = await store.insertAppointment({
@@ -77,12 +77,17 @@ export default async function handler(req, res) {
             name, phone, voucherCode, price: voucherCode ? 0 : s.price, status: 'confirmed', source: 'admin',
             note: String(input.note || '').slice(0, 300) || null
           });
-          if (voucherCode) await store.claimVoucher(voucherCode, a.id);
+          // claim atomically; if someone else got it a moment earlier, undo the appointment
+          if (voucherCode && !(await store.claimVoucher(voucherCode, a.id))) {
+            await store.updateAppointment(a.id, { status: 'cancelled', cancelledAt: new Date().toISOString() });
+            return fail(res, 400, 'voucher');
+          }
           const id = await syncCalendar(a, apptLink(req, a.token));
           if (id) a = await store.updateAppointment(a.id, { gcalEventId: id });
           return send(res, 200, { ok: true, appointment: { ...a, link: apptLink(req, a.token) } });
         } catch (e) {
           if (e.code === 'SLOT_TAKEN') return fail(res, 409, 'taken');
+          if (e.code === 'VOUCHER_TAKEN') return fail(res, 400, 'voucher');
           throw e;
         }
       }
@@ -99,9 +104,17 @@ export default async function handler(req, res) {
           if (!isDate(input.date) || !okMin(startMin)) return fail(res, 400, 'fields');
           patch = { date: input.date, startMin };
         }
+        // a cancelled appointment with a voucher comes back only if its voucher can be taken again
+        const revive = action === 'status' && a.voucherCode && a.status === 'cancelled' && input.status !== 'cancelled';
+        if (revive && !(await store.claimVoucher(a.voucherCode, a.id))) return fail(res, 409, 'voucher_used');
         let u;
-        try { u = await store.updateAppointment(a.id, patch); } catch (e) { if (e.code === 'SLOT_TAKEN') return fail(res, 409, 'taken'); throw e; }
-        if (action === 'status' && a.voucherCode && input.status === 'cancelled') await store.updateVoucher(a.voucherCode, { status: 'active', appointmentId: null, redeemedAt: null });
+        try { u = await store.updateAppointment(a.id, patch); } catch (e) {
+          if (revive) await store.releaseVoucher(a.voucherCode, a.id);
+          if (e.code === 'SLOT_TAKEN') return fail(res, 409, 'taken');
+          if (e.code === 'VOUCHER_TAKEN') return fail(res, 409, 'voucher_used');
+          throw e;
+        }
+        if (action === 'status' && a.voucherCode && a.status !== 'cancelled' && input.status === 'cancelled') await store.releaseVoucher(a.voucherCode, a.id);
         const id = await syncCalendar(u, apptLink(req, u.token));
         if (id !== u.gcalEventId) u = await store.updateAppointment(u.id, { gcalEventId: id });
         return send(res, 200, { ok: true, appointment: { ...u, link: apptLink(req, u.token) } });
@@ -177,7 +190,15 @@ export default async function handler(req, res) {
       }
       case 'voucherStatus': {
         if (!['active', 'redeemed', 'cancelled'].includes(input.status)) return fail(res, 400, 'fields');
-        await store.updateVoucher(String(input.code), { status: input.status, redeemedAt: input.status === 'redeemed' ? new Date().toISOString() : null });
+        // a voucher that a live appointment is using can't be reopened or cancelled by hand – cancel the appointment instead
+        const cur = await store.getVoucher(String(input.code));
+        if (!cur) return fail(res, 404, 'notfound');
+        if (input.status !== 'redeemed' && cur.appointmentId) {
+          const held = await store.getById(cur.appointmentId);
+          if (held && held.status !== 'cancelled') return fail(res, 409, 'voucher_in_use');
+        }
+        await store.updateVoucher(String(input.code), { status: input.status, redeemedAt: input.status === 'redeemed' ? new Date().toISOString() : null,
+          ...(input.status === 'active' ? { appointmentId: null } : {}) });
         return send(res, 200, { ok: true });
       }
       default: return fail(res, 400, 'action');

@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     let updated;
     if (input.action === 'cancel') {
       updated = await store.updateAppointment(appt.id, { status: 'cancelled', cancelledAt: new Date().toISOString() });
-      if (appt.voucherCode) await store.updateVoucher(appt.voucherCode, { status: 'active', appointmentId: null, redeemedAt: null });
+      if (appt.voucherCode) await store.releaseVoucher(appt.voucherCode, appt.id);
     } else if (input.action === 'move') {
       const startMin = Number(input.startMin);
       const slot = await slotIsFree(appt.serviceId, String(input.date || ''), startMin, appt.id);
