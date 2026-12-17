@@ -268,7 +268,7 @@
     var a = S.appt, cancelled = a.status === 'cancelled', fresh = MODE === 'book';
     var waText = 'התור שלי אצל דבי מנחם: ' + a.serviceName + ', ' + dateHe(a.date) + ' בשעה ' + tm(a.startMin) + '\n' + S.link;
     var title = cancelled ? 'התור <em>בוטל</em>' : fresh ? 'התור נקבע, <em>נתראה!</em>' : a.past ? 'התור <em>הזה עבר</em>' : 'התור <em>שלך</em>';
-    var statusTag = cancelled ? '<span class="t-status cancelled">בוטל</span>' : a.status === 'no_show' ? '' : '<span class="t-status">מאושר</span>';
+    var statusTag = cancelled ? '<span class="t-status cancelled">בוטל</span>' : a.status === 'no_show' ? '' : a.arrived && !a.past ? '<span class="t-status">אישרת הגעה ✓</span>' : '<span class="t-status">מאושר</span>';
     var html = '<section class="bk-step">' +
       (fresh ? '<div class="bk-done-mark" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M7 15.5l5.2 5.2L23.5 9.5"/></svg></div>' : '') +
       '<div class="bk-head"><p class="bk-overline"><i></i><span>' + (fresh ? 'שלב 4 מתוך 4' : 'הקישור האישי שלך') + '</span></p><h1>' + title + '</h1>' +
@@ -276,6 +276,11 @@
       '<div class="bk-ticket">' + statusTag + '<p class="t-svc">' + esc(a.serviceName) + '</p><p class="t-when">' + esc(dateHe(a.date)) + ' · ' + tm(a.startMin) + '</p>' +
       '<dl><dt>על שם</dt><dd>' + esc(a.name) + '</dd><dt>משך</dt><dd>' + durHe(a.durationMin) + '</dd><dt>מחיר</dt><dd>' + priceHe(a) + '</dd></dl></div>';
 
+    if (!cancelled && !a.past && !fresh) {
+      html += a.arrived
+        ? '<div class="bk-arrive done" role="status"><b>אישרת הגעה, תודה!</b><p>מחכה לך ' + esc(dateHe(a.date)) + ' בשעה ' + tm(a.startMin) + '.</p></div>'
+        : '<div class="bk-arrive"><p>מגיעה? אישור קטן עוזר לי להתכונן.</p><button class="bk-act primary" type="button" data-arrive>מאשרת הגעה</button></div>';
+    }
     if (!cancelled && !a.past) {
       if (fresh) {
         html += '<div class="bk-link-box"><b>הקישור האישי לתור שלך</b><p>כדאי לשמור אותו. דרכו אפשר תמיד לראות מתי התור, להוסיף ליומן, להזיז או לבטל.</p>' +
@@ -378,6 +383,11 @@
       var inp = $('#bk-link');
       (navigator.clipboard ? navigator.clipboard.writeText(S.link) : Promise.reject()).catch(function () { inp.select(); document.execCommand('copy'); })
         .then(function () { t.textContent = 'הועתק ✓'; setTimeout(function () { t.textContent = 'העתקה'; }, 2200); });
+    } else if (t.hasAttribute('data-arrive')) {
+      t.disabled = true; t.textContent = 'רגע…';
+      api('appointment', { body: { id: S.token, action: 'arrive' } }).then(function (r) {
+        if (r.ok) { S.appt = r.appointment; render(); } else { t.disabled = false; t.textContent = 'מאשרת הגעה'; flash(ERR[r.error] || ERR.server); }
+      });
     } else if (t.hasAttribute('data-cancel')) {
       confirmCancel();
     } else if (t.hasAttribute('data-move')) {
