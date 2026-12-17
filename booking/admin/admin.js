@@ -226,20 +226,68 @@
   }
 
   function drawWeek() {
-    var byDay = {};
-    S.appts.forEach(function (a) { (byDay[a.date] = byDay[a.date] || []).push(a); });
     var html = '<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-w="-7" aria-label="שבוע קודם">→</button><strong>' +
       dShort(S.week) + ' – ' + dShort(addDays(S.week, 6)) + '</strong><button class="ad-btn ghost sm" type="button" data-w="7" aria-label="שבוע הבא">←</button></div>' +
       '<div class="ad-row ad-week-tools"><button class="ad-btn ghost sm" type="button" data-w="0">השבוע</button>' +
       '<label class="ad-jump">מעבר לתאריך <input type="date" id="jump" value="' + S.week + '"></label></div>';
-    for (var i = 0; i < 7; i++) {
-      var d = addDays(S.week, i), list = byDay[d] || [], rel = relDay(d);
-      html += list.length
-        ? '<section class="ad-day' + (d === S.today ? ' today' : '') + '"><h3>' + esc(dateHe(d)) + (rel ? ' <span class="rel">' + rel + '</span>' : '') + '</h3>' + list.map(apptCard).join('') + '</section>'
-        : '<p class="ad-day-empty' + (d === S.today ? ' today' : '') + '"><b>' + esc(dateHe(d)) + '</b>' + (rel ? ' <span class="rel">' + rel + '</span>' : '') + ' · אין תורים</p>';
-    }
+    html += weekGrid();
     document.getElementById('cal-body').innerHTML = html;
     document.getElementById('jump').onchange = function (e) { if (!e.target.value) return; S.week = addDays(e.target.value, -dow(e.target.value)); loading(); cal(); };
+    var wrap = document.querySelector('.ad-grid-wrap'), th = wrap && wrap.querySelector('th.today');
+    if (th) wrap.scrollLeft = 0, th.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+
+  /* weekly timetable: rows = start times, columns = days. taken = red, free = green, blocked/closed = gray */
+  function weekGrid() {
+    var cfg = S.settings && S.settings.config, blocksL = (S.settings && S.settings.blocks) || [], extras = (S.settings && S.settings.extras) || [];
+    var slotLen = 60, days = [], rows = {};
+    for (var i = 0; i < 7; i++) days.push(addDays(S.week, i));
+    var live = S.appts.filter(function (a) { return a.status !== 'cancelled'; });
+    days.forEach(function (d) { ((cfg && cfg.hours[dow(d)]) || []).forEach(function (m) { rows[m] = 1; }); });
+    extras.forEach(function (x) { if (days.indexOf(x.date) > -1) rows[x.startMin] = 1; });
+    live.forEach(function (a) { rows[a.startMin] = 1; });
+    var mins = Object.keys(rows).map(Number).sort(function (x, y) { return x - y; });
+    if (!mins.length) return '<p class="ad-empty ad-empty-big">אין שעות פתוחות ואין תורים בשבוע הזה.</p>';
+    function isOpen(d, m) { return ((cfg && cfg.hours[dow(d)]) || []).indexOf(m) > -1 || extras.some(function (x) { return x.date === d && x.startMin === m; }); }
+    function blockedAt(d, m) { return blocksL.some(function (b) { return d >= b.dateFrom && d <= b.dateTo && (b.startMin == null || (m < b.endMin && m + slotLen > b.startMin)); }); }
+    var html = '<div class="ad-legend"><span class="free">פנוי – לחיצה קובעת תור</span><span class="taken">תפוס</span><span class="off">חסום / סגור</span></div>' +
+      '<div class="ad-grid-wrap"><table class="ad-grid"><thead><tr><th class="tcol" scope="col">שעה</th>' + days.map(function (d) {
+        var rel = relDay(d);
+        return '<th scope="col"' + (d === S.today ? ' class="today"' : '') + '><b>' + DAYS[dow(d)] + '</b><span>' + dShort(d) + (rel ? ' · ' + rel : '') + '</span></th>';
+      }).join('') + '</tr></thead><tbody>';
+    mins.forEach(function (m) {
+      html += '<tr><th class="tcol" scope="row">' + tm(m) + '</th>';
+      days.forEach(function (d) {
+        var past = d < S.today || (d === S.today && m <= S.nowMin), cls = d === S.today ? ' today' : '';
+        var here = live.filter(function (a) { return a.date === d && a.startMin === m; });
+        if (here.length) {
+          html += '<td class="' + cls + '">' + here.map(function (a) {
+            return '<button type="button" class="ad-cell taken' + (a.status === 'no_show' ? ' noshow' : '') + (past ? ' past' : '') + '" data-appt="' + a.id + '"><b>' + esc(a.name) + '</b><span>' + esc(a.serviceName) + (a.durationMin !== 60 ? ' · ' + a.durationMin + ' דק׳' : '') + '</span>' + (a.status === 'no_show' ? '<span>לא הגיעה</span>' : '') + '</button>';
+          }).join('') + '</td>';
+          return;
+        }
+        var covered = live.some(function (a) { return a.date === d && a.status === 'confirmed' && a.startMin < m + slotLen && a.startMin + a.durationMin > m; });
+        var open = isOpen(d, m), blocked = open && blockedAt(d, m);
+        var cell;
+        if (covered) cell = '<span class="ad-cell taken thin">תפוס</span>';
+        else if (!open) cell = '<span class="ad-cell off" aria-label="סגור"></span>';
+        else if (blocked) cell = '<span class="ad-cell off">חסום</span>';
+        else if (past) cell = '<span class="ad-cell off past">עבר</span>';
+        else cell = '<button type="button" class="ad-cell free" data-free="' + d + '|' + m + '" aria-label="פנוי – ' + esc(dateHe(d)) + ' ' + tm(m) + ', קביעת תור">פנוי</button>';
+        html += '<td class="' + cls + '">' + cell + '</td>';
+      });
+      html += '</tr>';
+    });
+    return html + '</tbody></table></div>';
+  }
+
+  function apptDialog(a) {
+    var d = dialog(a.name, '<div class="ad-dlg-appt">' + apptCard(a) + '</div>', function () {}, { noOk: true, cancel: 'סגירה' });
+    d.querySelector('h2').textContent = dateHe(a.date) + ' · ' + tm(a.startMin);
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-op]'); if (!b) return;
+      d.close(); runOp(b);
+    });
   }
 
   function apptCard(a) {
@@ -332,6 +380,12 @@
     if (b.dataset.view) { if (S.view !== b.dataset.view) { S.view = b.dataset.view; loading(); cal(); } return; }
     if (b.dataset.w != null) { S.week = b.dataset.w === '0' ? addDays(S.today, -dow(S.today)) : addDays(S.week, +b.dataset.w); loading(); cal(); return; }
     if (b.id === 'new-appt') return newAppt();
+    if (b.dataset.free) { var p = b.dataset.free.split('|'); return newAppt({ date: p[0], time: tm(+p[1]) }); }
+    if (b.dataset.appt) { var ap = S.appts.filter(function (x) { return x.id === b.dataset.appt; })[0]; return ap && apptDialog(ap); }
+    runOp(b);
+  });
+
+  function runOp(b) {
     if (!b.dataset.op) return;
     var det = b.closest('details'); if (det) det.open = false;
     var a = S.appts.filter(function (x) { return x.id === b.dataset.id; })[0]; if (!a) return;
@@ -355,7 +409,7 @@
       if (!r.ok) return toast(errMsg(r));
       toast(status === 'no_show' ? 'סומן "לא הגיעה"' : 'התור חזר להיות מאושר'); cal();
     });
-  });
+  }
 
   function moveAppt(a) {
     var d = dialog('הזזת התור של ' + first(a.name), '<p class="ad-dlg-text">' + esc(a.serviceName) + ' · כרגע: ' + esc(dateHe(a.date)) + ' ' + tm(a.startMin) + '</p>' +
@@ -372,11 +426,12 @@
     slotPicker(d.querySelector('form'), function () { return a.serviceId; }, a.token);
   }
 
-  function newAppt() {
+  function newAppt(pre) {
+    pre = pre || {};
     loadSettings().then(function () {
       var d = dialog('תור ידני', '<div><label for="na-s">טיפול</label><select id="na-s" name="svc">' + serviceOptions() + '</select></div>' +
-        '<div class="ad-row"><div><label for="na-d">תאריך</label><input id="na-d" name="date" type="date" required value="' + S.today + '"></div>' +
-        '<div><label for="na-t">שעה</label><input id="na-t" name="time" type="time" step="300" required></div></div><div class="ad-slots"></div>' +
+        '<div class="ad-row"><div><label for="na-d">תאריך</label><input id="na-d" name="date" type="date" required value="' + (pre.date || S.today) + '"></div>' +
+        '<div><label for="na-t">שעה</label><input id="na-t" name="time" type="time" step="300" required value="' + (pre.time || '') + '"></div></div><div class="ad-slots"></div>' +
         '<div><label for="na-n">שם מלא</label><input id="na-n" name="name" required maxlength="60" autocomplete="off"></div>' +
         '<div><label for="na-p">טלפון נייד</label><input id="na-p" name="phone" type="tel" required dir="ltr" placeholder="050-1234567" pattern="[0-9\\s\\-+]{9,15}"></div>' +
         '<details class="ad-opt"><summary>שובר או הערה (לא חובה)</summary><div><label for="na-v">קוד שובר</label><input id="na-v" name="voucher" dir="ltr" placeholder="DEBI-XXXXXX"></div>' +
