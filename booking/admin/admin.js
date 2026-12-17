@@ -6,7 +6,7 @@
   var MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
   var V_STATUS = { active: 'פעיל', redeemed: 'מומש', expired: 'פג תוקף', cancelled: 'בוטל' };
   var A_STATUS = { confirmed: 'מאושר', cancelled: 'בוטל', no_show: 'לא הגיעה' };
-  var ERR = { auth: 'צריך להתחבר מחדש', password: 'הסיסמה לא נכונה', rate: 'יותר מדי ניסיונות. נסי שוב מחר.', taken: 'השעה הזאת כבר תפוסה', fields: 'חסר או לא תקין באחד השדות', voucher: 'השובר לא תקין, כבר מומש או שפג תוקפו', voucher_service: 'השובר הזה מיועד לטיפול אחר', voucher_used: 'אי אפשר להחזיר את התור: השובר שלו כבר נוצל בתור אחר או שפג תוקפו. אפשר לקבוע תור חדש בלי שובר.', voucher_in_use: 'השובר רשום על תור פעיל. כדי לשחרר אותו – מבטלים את התור, והשובר חוזר להיות פעיל לבד.', notfound: 'התור לא נמצא – אולי כבר שונה. רענני את העמוד.', not_configured: 'ממשק הניהול עוד לא הוגדר (חסרה סיסמה בהגדרות השרת)', net: 'אין חיבור לאינטרנט', wa_not_configured: 'הוואטסאפ העסקי עוד לא מחובר למערכת', wa_failed: 'וואטסאפ לא קיבל את ההודעה',  server: 'משהו השתבש. נסי שוב.' };
+  var ERR = { auth: 'צריך להתחבר מחדש', password: 'הסיסמה לא נכונה', rate: 'יותר מדי ניסיונות עם סיסמה שגויה. נסי שוב בעוד שעה.', taken: 'השעה הזאת כבר תפוסה', fields: 'חסר או לא תקין באחד השדות', voucher: 'השובר לא תקין, כבר מומש או שפג תוקפו', voucher_service: 'השובר הזה מיועד לטיפול אחר', voucher_used: 'אי אפשר להחזיר את התור: השובר שלו כבר נוצל בתור אחר או שפג תוקפו. אפשר לקבוע תור חדש בלי שובר.', voucher_in_use: 'השובר רשום על תור פעיל. כדי לשחרר אותו – מבטלים את התור, והשובר חוזר להיות פעיל לבד.', notfound: 'התור לא נמצא – אולי כבר שונה. רענני את העמוד.', not_configured: 'ממשק הניהול עוד לא הוגדר (חסרה סיסמה בהגדרות השרת)', net: 'אין חיבור לאינטרנט', wa_not_configured: 'הוואטסאפ העסקי עוד לא מחובר למערכת', wa_failed: 'וואטסאפ לא קיבל את ההודעה',  server: 'משהו השתבש. נסי שוב.' };
   var REMINDER_KEY = 'תזכורת ליום שלפני';
   /* [id, label, short label for the phone's bottom bar, icon path] */
   var TABS = [['cal', 'יומן', 'יומן', 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4'], ['blocks', 'חסימות וחופשות', 'חסימות', 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3'],
@@ -118,7 +118,7 @@
   /* ---------- login ---------- */
   function login() {
     app.innerHTML = '<div class="ad-login"><img src="../../assets/img/logo.webp" alt="דבי מנחם"><p class="ad-over">אזור אישי</p><h1>ניהול תורים</h1>' +
-      '<form id="lf"><div><label for="pw">סיסמה</label><input id="pw" type="password" autocomplete="current-password" required></div>' +
+      '<form id="lf"><div><label for="pw">סיסמה</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>' +
       '<p class="ad-msg" role="alert"></p><button class="ad-btn pink">כניסה</button></form></div>';
     var f = document.getElementById('lf');
     f.pw.focus();
@@ -126,7 +126,7 @@
       e.preventDefault();
       if (!f.pw.value) { f.querySelector('.ad-msg').textContent = 'צריך להקליד סיסמה'; return; }
       var b = f.querySelector('button'); b.disabled = true;
-      api('login', { password: f.pw.value }).then(function (r) {
+      api('login', { password: f.pw.value.trim() }).then(function (r) {
         b.disabled = false;
         if (r.ok) shell(); else f.querySelector('.ad-msg').textContent = errMsg(r);
       });
