@@ -884,3 +884,12 @@ button.ad-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(
   .ad #new-appt .i { width: 26px; height: 26px; }
   .ad #new-appt .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* ---------- admin: automatic WhatsApp reminders ---------- */
+.ad-card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.ad-card-h h2 { margin-bottom: 0; }
+.ad-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; background: #efece6; color: var(--muted); font: 700 13px/1 var(--sans); }
+.ad-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #a9a59c; }
+.ad-pill.on { background: #e3f0e1; color: #3d6b38; }
+.ad-pill.on::before { background: #4f8a49; }
+.ad-switch { min-height: 44px; }
