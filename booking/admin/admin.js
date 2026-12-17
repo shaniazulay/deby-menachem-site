@@ -81,7 +81,7 @@
       var btn = f.querySelector('[value="ok"]'); if (btn) btn.disabled = true;
       Promise.resolve(onSubmit(f, e.submitter)).then(function (err) {
         if (btn) btn.disabled = false;
-        if (err) f.querySelector('.ad-msg').textContent = err; else d.close();
+        if (err) f.querySelector('.ad-msg').textContent = err; else { d.close(); d.remove(); }
       });
     });
     d.addEventListener('close', function () { d.remove(); });
@@ -331,7 +331,7 @@
       var state = past ? 'past' : db ? 'blocked' : !slots.length ? 'closed' : free ? 'has-free' : 'full';
       var label = past ? '' : db ? 'חסום' : !slots.length ? 'סגור' : free === 1 ? 'פנוי אחד' : free ? free + ' פנויים' : 'מלא';
       html += '<button type="button" class="ad-mday ' + state + (d === S.today ? ' today' : '') + '" data-mday="' + d + '"' + (bm && past ? ' disabled' : '') +
-        ' aria-label="' + esc(dateHe(d)) + ', ' + (list.length ? list.length + ' תורים' : 'אין תורים') + (label ? ', ' + label : '') + '">' +
+        ' aria-label="' + esc(dateHe(d)) + ', ' + (list.length === 1 ? 'תור אחד' : list.length ? list.length + ' תורים' : 'אין תורים') + (label ? ', ' + label : '') + '">' +
         '<span class="n">' + +d.slice(8) + (d === S.today ? ' <small>היום</small>' : '') + '</span>' +
         (list.length ? '<span class="ap">' + list.slice(0, 3).map(function (a) { return '<i' + (a.status === 'no_show' ? ' class="ns"' : '') + '>' + tm(a.startMin) + ' ' + esc(first(a.name)) + '</i>'; }).join('') +
           (list.length > 3 ? '<i class="more">ועוד ' + (list.length - 3) + '</i>' : '') + '</span><span class="cnt">' + list.length + '</span>' : '') +
