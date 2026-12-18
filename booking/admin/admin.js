@@ -1175,87 +1175,174 @@
   }
   function loadImg(src) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; }); }
   function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-  /* grid = true: the whole schedule as a table (taken in gray, free highlighted) – "almost full" look */
-  function storyImage(days, rg, svc, grid) {
+  /* The story image, in three designs that follow the site's language (1 photo + wave, 2 invitation card on sage, 3 magazine).
+     grid = true: every start time is shown, the taken ones in gray with a line through them. */
+  var MONTHS_HE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+  function storyImage(days, rg, svc, grid, design) {
+    design = design || 1;
     var W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var c = cv.getContext('2d');
-    return Promise.all([document.fonts.load('120px Bellefair'), document.fonts.load('700 44px Assistant'), document.fonts.load('400 40px Assistant'), loadImg('../../assets/img/logo.webp')]).then(function (res) {
-      var logo = res[3];
-      c.fillStyle = '#f8f5f0'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#eef1ec'; c.beginPath(); c.arc(W + 60, 260, 420, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#f4eaea'; c.beginPath(); c.arc(-80, H - 260, 460, 0, Math.PI * 2); c.fill();
-      c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-      var rowsN = Math.min(days.length, grid ? 7 : 6), blockH = 620 + (svc ? 40 : 0) + rowsN * (grid ? 150 : 190) + (grid ? 90 : 0);   // logo + titles + rows → centred above the button
-      var y = Math.max(150, (H - 360 - blockH) / 2);
-      if (logo) { var lw = 360, lh = lw * logo.height / logo.width; c.drawImage(logo, (W - lw) / 2, y, lw, lh); y += lh + 90; } else y += 120;
+    var c = cv.getContext('2d'), A = '../../assets/';
+    var K = { sage: '#6b7a69', sageD: '#5e6e5c', pink: '#c9979b', pinkD: '#9b5f64', ink: '#1e1e1e', gray: '#5a5a58', cream: '#f8f5f0', tint: '#eef1ec', rose: '#f4eaea', line: '#e4e1db', off: '#c3c0ba' };
+    var need = [document.fonts.load('120px Bellefair'), document.fonts.load('700 44px Assistant'), document.fonts.load('600 40px Assistant'), document.fonts.load('400 40px Assistant'), loadImg(A + 'img/logo.webp'),
+      loadImg(A + (design === 1 ? 'img/hero.webp' : design === 3 ? 'img/svc-stones.webp' : 'lotus-small.svg')), loadImg(A + (design === 2 ? 'badge-services.svg' : 'badge-hero-full.svg'))];
+    return Promise.all(need).then(function (res) {
+      var logo = res[4], pic = res[5], badge = res[6];
       var total = days.reduce(function (n, d) { return n + d.times.length; }, 0);
-      c.fillStyle = '#1e1e1e'; c.font = '128px Bellefair';
-      c.fillText(total === 1 ? 'נשאר תור אחרון' : total <= 3 ? 'נשארו רק ' + total + ' תורים' : 'תורים פנויים', W / 2, y + 60); y += 190;
-      c.fillStyle = '#6b7a69'; c.font = '700 46px Assistant';
-      c.fillText(rg.kind === 'day' ? dateHe(rg.from) : rg.label, W / 2, y); y += 56;
-      if (svc) { c.fillStyle = '#5a5a58'; c.font = '400 38px Assistant'; c.fillText(svc.name + ' · ' + svc.durationMin + ' דקות', W / 2, y); y += 40; }
-      y += 50;
-      if (grid) { gridRows(); return finish(); }
-      var maxDays = 6, shown = days.slice(0, maxDays), X0 = 90, CW = W - 180;
-      var rowH = Math.min(190, (H - 420 - y) / Math.max(shown.length, 1));
-      shown.forEach(function (d) {
-        c.fillStyle = '#ffffff'; roundRect(c, X0, y, CW, rowH - 22, 36); c.fill();
-        c.strokeStyle = '#e4e1db'; c.lineWidth = 2; c.stroke();
-        var mid = y + (rowH - 22) / 2;
-        c.textAlign = 'right'; c.fillStyle = '#1e1e1e'; c.font = '700 44px Assistant';
-        c.fillText('יום ' + DAYS[dow(d.date)], X0 + CW - 44, mid - 4);
-        c.fillStyle = '#5a5a58'; c.font = '400 34px Assistant'; c.fillText(dShort(d.date), X0 + CW - 44, mid + 40);
-        var px = X0 + CW - 250, pills = d.times.length > 4 ? d.times.slice(0, 3) : d.times;   // up to 4 times, or 3 + "ועוד N"
-        c.font = '700 40px Assistant'; c.textAlign = 'center';
-        pills.forEach(function (m) {
-          var pw = 124;
-          c.fillStyle = '#f4eaea'; roundRect(c, px - pw, mid - 36, pw, 72, 36); c.fill();
-          c.fillStyle = '#9b5f64'; c.fillText(tm(m), px - pw / 2, mid + 14); px -= pw + 12;
-        });
-        if (d.times.length > pills.length) { c.fillStyle = '#5a5a58'; c.font = '700 32px Assistant'; c.fillText('ועוד ' + (d.times.length - pills.length), px - 62, mid + 12); }
-        y += rowH;
-      });
-      if (days.length > maxDays) { c.textAlign = 'center'; c.fillStyle = '#5a5a58'; c.font = '400 34px Assistant'; c.fillText('ועוד ' + (days.length - maxDays) + ' ימים עם תורים פנויים', W / 2, y + 20); }
-      return finish();
+      var label = rg.kind === 'day' ? dateHe(rg.from) : rg.label;
+      var sub = svc ? svc.name + ' · ' + svc.durationMin + ' דקות' : '';
+      c.direction = 'rtl'; c.textBaseline = 'alphabetic';
+      function sp(v) { try { c.letterSpacing = v; } catch (e) {} }
+      function txt(s, x, y, font, color, align) { c.font = font; c.fillStyle = color; c.textAlign = align || 'right'; c.fillText(s, x, y); }
+      /* one right-aligned line made of [text, colour] parts */
+      function parts(ps, x, y, font, align) {
+        c.font = font; var w = ps.reduce(function (n, p) { return n + c.measureText(p[0]).width; }, 0);
+        var cx = align === 'center' ? x + w / 2 : x; c.textAlign = 'right';
+        ps.forEach(function (p) { c.fillStyle = p[1]; c.fillText(p[0], cx, y); cx -= c.measureText(p[0]).width; });
+      }
+      function cover(img, x, y, w, h, fy) {
+        if (!img) { c.fillStyle = K.tint; c.fillRect(x, y, w, h); return; }
+        var s = Math.max(w / img.width, h / img.height), sw = w / s, sh = h / s;
+        c.drawImage(img, (img.width - sw) / 2, (img.height - sh) * (fy == null ? .5 : fy), sw, sh, x, y, w, h);
+      }
+      function tinted(img, color, w) {
+        var t = document.createElement('canvas'); t.width = w; t.height = Math.round(w * img.height / img.width);
+        var x = t.getContext('2d'); x.drawImage(img, 0, 0, t.width, t.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, t.width, t.height); return t;
+      }
+      function arrowDot(x, y, r) {
+        c.fillStyle = K.pink; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 4.5; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+        c.moveTo(x, y + r * .36); c.lineTo(x, y - r * .36); c.moveTo(x - r * .28, y - r * .08); c.lineTo(x, y - r * .36); c.lineTo(x + r * .28, y - r * .08); c.stroke(); c.lineCap = 'butt';
+      }
+      function eyebrow(x, y, color, centered) {
+        sp('2px'); c.font = '700 34px Assistant'; var w = c.measureText(label).width;
+        if (centered) { txt(label, x, y, '700 34px Assistant', color, 'center'); c.fillStyle = K.pink; c.fillRect(x - w / 2 - 106, y - 13, 84, 3); c.fillRect(x + w / 2 + 22, y - 13, 84, 3); }
+        else { c.fillStyle = K.pink; c.fillRect(x - 84, y - 13, 84, 3); txt(label, x - 106, y, '700 34px Assistant', color, 'right'); }
+        sp('0px');
+      }
+      function head(a, b) { return total === 1 ? ['נשאר תור', 'אחרון'] : total <= 3 ? ['נשארו רק', total + ' תורים'] : [a, b]; }
+      /* the start times of one day, laid out from the left edge; draw(m, free, x, w, fs) paints one of them */
+      function times(d, x0, avail, maxW, gap, draw) {
+        var list = (grid && d.all ? d.all : d.times).slice(), more = 0;
+        var cap = grid ? 5 : 4; if (list.length > cap) { more = list.length - (cap - 1); list = list.slice(0, cap - 1); }
+        var n = list.length + (more ? 1 : 0), w = Math.min(maxW, (avail - gap * (n - 1)) / n), x = x0;
+        list.forEach(function (m) { draw(tm(m), d.times.indexOf(m) > -1, x, w); x += w + gap; });
+        if (more) draw('ועוד ' + more, null, x, w);
+      }
+      function strike(x, y, w) { c.strokeStyle = K.off; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.stroke(); }
+      function moreDays(n, x, y, color) { if (n > 0) txt('ועוד ' + n + ' ימים עם תורים פנויים', x, y, '400 30px Assistant', color, 'center'); }
+      var MAXD = 5, shown = days.slice(0, MAXD), N = Math.max(shown.length, 1);
 
-      /* one white card: a row per day, a column per start time */
-      function gridRows() {
-        var shown = days.slice(0, 7), cols = [];
-        shown.forEach(function (d) { d.all.forEach(function (m) { if (cols.indexOf(m) < 0) cols.push(m); }); });
-        cols.sort(function (a, b) { return a - b; });
-        var X0 = 60, CW = W - 120, labW = 180, rowH = Math.min(150, Math.max(112, (H - 470 - y) / Math.max(shown.length, 1) - 10)), cw = (CW - labW - 40) / Math.max(cols.length, 1);
-        var fs = Math.max(24, Math.min(38, Math.floor(cw / 2.5)));
-        c.fillStyle = '#ffffff'; roundRect(c, X0, y, CW, rowH * shown.length + 40, 40); c.fill(); c.strokeStyle = '#e4e1db'; c.lineWidth = 2; c.stroke();
-        y += 20;
-        shown.forEach(function (d, i) {
-          var mid = y + rowH / 2;
-          if (i) { c.strokeStyle = '#efece6'; c.beginPath(); c.moveTo(X0 + 30, y); c.lineTo(X0 + CW - 30, y); c.stroke(); }
-          c.textAlign = 'right'; c.fillStyle = '#1e1e1e'; c.font = '700 42px Assistant'; c.fillText(DAYS[dow(d.date)], X0 + CW - 34, mid);
-          c.fillStyle = '#5a5a58'; c.font = '400 30px Assistant'; c.fillText(dShort(d.date), X0 + CW - 34, mid + 38);
-          c.textAlign = 'center';
-          cols.forEach(function (m, j) {
-            if (d.all.indexOf(m) < 0) return;
-            var cx = X0 + CW - labW - 20 - cw * j - cw / 2, free = d.times.indexOf(m) > -1;
-            if (free) { c.fillStyle = '#6b7a69'; roundRect(c, cx - cw / 2 + 4, mid - 34, cw - 8, 68, 34); c.fill(); }
-            c.fillStyle = free ? '#ffffff' : '#c3c0ba'; c.font = (free ? '700 ' : '400 ') + fs + 'px Assistant';
-            c.fillText(tm(m), cx, mid + fs * 0.36);
-            if (!free) { var tw = c.measureText(tm(m)).width; c.strokeStyle = '#c3c0ba'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - tw / 2, mid); c.lineTo(cx + tw / 2, mid); c.stroke(); }
+      if (design === 2) d2(); else if (design === 3) d3(); else d1();
+      return cv;
+
+      /* 1 · the hero photo, the sage band with its wave, the round badge, rows with outlined pills */
+      function d1() {
+        var PH = 660;
+        c.fillStyle = K.cream; c.fillRect(0, 0, W, H);
+        cover(pic, 0, 0, W, PH, .7);
+        var g = c.createLinearGradient(0, 0, 0, PH * .34); g.addColorStop(0, 'rgba(30,30,30,.28)'); g.addColorStop(1, 'rgba(30,30,30,0)'); c.fillStyle = g; c.fillRect(0, 0, W, PH);
+        c.fillStyle = K.sage; c.beginPath(); c.moveTo(0, 0); c.lineTo(158, 0); c.bezierCurveTo(218, 115, 238, 206, 188, 330); c.bezierCurveTo(138, 454, 108, 561, 168, PH); c.lineTo(0, PH); c.closePath(); c.fill();
+        c.strokeStyle = K.cream; c.lineWidth = 4; c.beginPath(); c.moveTo(158, 0); c.bezierCurveTo(218, 115, 238, 206, 188, 330); c.bezierCurveTo(138, 454, 108, 561, 168, PH); c.stroke();
+        c.save(); c.translate(86, 300); c.rotate(-Math.PI / 2); sp('9px'); txt('לנשים בלבד · מגדל העמק', 0, 0, '600 28px Assistant', K.tint, 'center'); sp('0px'); c.restore();
+        c.fillStyle = K.cream; c.beginPath(); c.moveTo(0, 628); c.bezierCurveTo(180, 584, 330, 578, 520, 614); c.bezierCurveTo(710, 650, 880, 652, W, 602); c.lineTo(W, PH + 12); c.lineTo(0, PH + 12); c.closePath(); c.fill();
+        if (logo) { var lw = 250, lh = lw * logo.height / logo.width; c.fillStyle = K.cream; roundRect(c, W - 64 - lw - 80, 56, lw + 80, lh + 44, (lh + 44) / 2); c.fill(); c.drawImage(logo, W - 64 - lw - 40, 78, lw, lh); }
+        if (badge) { c.save(); c.shadowColor = 'rgba(30,30,30,.2)'; c.shadowBlur = 30; c.shadowOffsetY = 16; c.drawImage(badge, 96, 470, 270, 270); c.restore(); }
+        eyebrow(1000, 800, K.gray);
+        var h = head('נשארו תורים', 'אחרונים'), f = '128px Bellefair', sp1 = h[0].lastIndexOf(' ');
+        parts(total > 3 || total === 1 ? [[h[0].slice(0, sp1 + 1), K.ink], [h[0].slice(sp1 + 1), K.sage]] : [[h[0], K.ink]], 1000, 938, f);
+        parts([[h[1], total > 1 && total <= 3 ? K.sage : K.ink]], 1000, 1066, f);
+        var y = 1110; if (sub) { txt(sub, 1000, 1124, '400 34px Assistant', K.gray); y = 1150; }
+        var rowH = Math.min(128, (1626 - y - (days.length > MAXD ? 44 : 0)) / N);
+        shown.forEach(function (d) {
+          c.fillStyle = K.line; c.fillRect(80, y, 920, 2);
+          var mid = y + rowH / 2; c.font = '700 46px Assistant'; var dn = DAYS[dow(d.date)], dw = c.measureText(dn).width;
+          txt(dn, 1000, mid + 15, '700 46px Assistant', K.ink); txt(dShort(d.date), 1000 - dw - 16, mid + 13, '400 34px Assistant', K.gray);
+          times(d, 80, 600, 142, 14, function (s, free, x, w) {
+            var ph = Math.min(72, rowH - 30), fs = Math.round(Math.min(38, w * .29));
+            if (free === null) { txt(s, x + w / 2, mid + 11, '700 30px Assistant', K.gray, 'center'); return; }
+            c.fillStyle = free ? '#fff' : K.cream; roundRect(c, x, mid - ph / 2, w, ph, ph / 2); c.fill(); c.strokeStyle = free ? K.pink : K.line; c.lineWidth = 2.5; c.stroke();
+            txt(s, x + w / 2, mid + fs * .35, (free ? '700 ' : '400 ') + fs + 'px Assistant', free ? K.pinkD : K.off, 'center'); if (!free) strike(x + w / 2, mid, c.measureText(s).width);
           });
           y += rowH;
         });
-        y += 40;
-        c.textAlign = 'center'; c.font = '400 30px Assistant';
-        c.fillStyle = '#6b7a69'; roundRect(c, W / 2 + 40, y, 44, 30, 15); c.fill();
-        c.fillStyle = '#5a5a58'; c.textAlign = 'right'; c.fillText('פנוי', W / 2 + 20, y + 26);
-        c.strokeStyle = '#c3c0ba'; c.beginPath(); c.moveTo(W / 2 - 150, y + 15); c.lineTo(W / 2 - 104, y + 15); c.stroke();
-        c.fillText('תפוס', W / 2 - 170, y + 26);
+        c.fillStyle = K.line; c.fillRect(80, y, 920, 2);
+        moreDays(days.length - MAXD, W / 2, y + 40, K.gray);
+        c.fillStyle = K.sage; roundRect(c, 80, 1646, 920, 124, 62); c.fill();
+        txt('לקביעת תור – הקישור כאן', 946, 1724, '700 46px Assistant', '#fff'); arrowDot(142, 1708, 48);
+        sp('1px'); txt('רפלקסולוגיה ועיסוי משולב לנשים', W / 2, 1846, '400 32px Assistant', K.gray, 'center'); sp('0px');
       }
-      function finish() {
-        c.textAlign = 'center';
-        c.fillStyle = '#6b7a69'; roundRect(c, 150, H - 330, W - 300, 120, 60); c.fill();
-        c.fillStyle = '#ffffff'; c.font = '700 48px Assistant'; c.fillText('לקביעת תור – הקישור כאן ⬆', W / 2, H - 254);
-        c.fillStyle = '#5a5a58'; c.font = '400 36px Assistant'; c.fillText('רפלקסולוגיה ועיסוי משולב לנשים · מגדל העמק', W / 2, H - 140);
-        return cv;
+
+      /* 2 · sage all over, the times on a cream ticket with big day numbers and a tear-off strip */
+      function d2() {
+        c.fillStyle = K.sage; c.fillRect(0, 0, W, H);
+        c.fillStyle = K.sageD; c.beginPath(); c.arc(140, 120, 380, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#748372'; c.beginPath(); c.arc(930, 1810, 410, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(248,245,240,.22)'; c.lineWidth = 2; c.beginPath(); c.arc(140, 380, 260, 0, Math.PI * 2); c.stroke();
+        if (logo) { var wl = tinted(logo, '#ffffff', 300); c.drawImage(wl, (W - 300) / 2, 96); }
+        eyebrow(W / 2, 346, K.tint, true);
+        var h = head('זמן לעצור', 'רגע בשבילך');
+        txt(h[0], W / 2, 502, '140px Bellefair', '#fff', 'center'); txt(h[1], W / 2, 640, '140px Bellefair', '#f0d3d5', 'center');
+        if (sub) txt(sub, W / 2, 690, '400 34px Assistant', K.tint, 'center');
+        var top = sub ? 730 : 690, stubH = 150, rowH = Math.min(154, (1610 - top - 26 - stubH - (days.length > MAXD ? 50 : 0)) / N), th = 26 + rowH * N + stubH;
+        c.save(); c.shadowColor = 'rgba(20,30,20,.5)'; c.shadowBlur = 60; c.shadowOffsetY = 34; c.fillStyle = K.cream; roundRect(c, 70, top, 940, th, 44); c.fill(); c.restore();
+        var y = top + 26;
+        shown.forEach(function (d, i) {
+          var mid = y + rowH / 2, nf = Math.round(Math.min(124, rowH * .82));
+          txt(String(+d.date.slice(8)), 884, mid + nf * .34, nf + 'px Bellefair', K.sage, 'center');
+          txt('יום ' + DAYS[dow(d.date)], 790, mid - 2, '700 44px Assistant', K.ink); txt(MONTHS_HE[+d.date.slice(5, 7) - 1], 790, mid + 40, '400 32px Assistant', K.gray);
+          times(d, 126, 430, 122, 12, function (s, free, x, w) {
+            var ph = Math.min(66, rowH - 36), fs = Math.round(Math.min(35, w * .3));
+            if (free === null) { txt(s, x + w / 2, mid + 11, '700 30px Assistant', K.gray, 'center'); return; }
+            c.fillStyle = free ? K.sage : '#e9e6df'; roundRect(c, x, mid - ph / 2, w, ph, ph / 2); c.fill();
+            txt(s, x + w / 2, mid + fs * .35, (free ? '700 ' : '400 ') + fs + 'px Assistant', free ? '#fff' : '#aeaba5', 'center'); if (!free) { c.save(); strike(x + w / 2, mid, c.measureText(s).width); c.restore(); }
+          });
+          y += rowH;
+          if (i < shown.length - 1) { c.strokeStyle = '#d9d5cc'; c.lineWidth = 3; c.setLineDash([8, 8]); c.beginPath(); c.moveTo(126, y); c.lineTo(954, y); c.stroke(); c.setLineDash([]); }
+        });
+        c.save(); roundRect(c, 70, top, 940, th, 44); c.clip(); c.fillStyle = K.rose; c.fillRect(70, y, 940, stubH); c.restore();
+        c.strokeStyle = K.pink; c.lineWidth = 3; c.setLineDash([8, 8]); c.beginPath(); c.moveTo(102, y); c.lineTo(978, y); c.stroke(); c.setLineDash([]);
+        c.fillStyle = K.sage; c.beginPath(); c.arc(70, y, 32, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(1010, y, 32, 0, Math.PI * 2); c.fill();
+        txt('לקביעת תור – הקישור כאן', 954, y + stubH / 2 + 15, '700 44px Assistant', K.sageD); arrowDot(172, y + stubH / 2, 46);
+        moreDays(days.length - MAXD, W / 2, top + th + 58, K.tint);
+        if (badge) { c.save(); c.translate(152, 560); c.rotate(-12 * Math.PI / 180); c.shadowColor = 'rgba(20,30,20,.35)'; c.shadowBlur = 26; c.shadowOffsetY = 14; c.drawImage(badge, -108, -108, 216, 216); c.restore(); }
+        if (pic) { c.globalAlpha = .7; c.drawImage(tinted(pic, '#ffffff', 64), (W - 64) / 2, 1708); c.globalAlpha = 1; }
+        sp('2.5px'); txt('רפלקסולוגיה  •  עיסוי משולב  •  אבנים חמות  •  כוסות רוח', W / 2, 1832, '600 32px Assistant', K.tint, 'center'); sp('0px');
+      }
+
+      /* 3 · magazine: a huge pink numeral, a photo in an arch, a dotted timeline, a sage wave at the bottom */
+      function d3() {
+        c.fillStyle = K.cream; c.fillRect(0, 0, W, H);
+        var big = String(total), bf = big.length > 1 ? 560 : 760;
+        txt(big, 1040, big.length > 1 ? 470 : 590, bf + 'px Bellefair', '#efd9da', 'right');
+        c.strokeStyle = K.pink; c.lineWidth = 3; c.beginPath(); c.moveTo(54, 610); c.lineTo(54, 284); c.arc(254, 284, 200, Math.PI, 0); c.lineTo(454, 610); c.stroke();
+        c.save(); c.beginPath(); c.moveTo(80, 610); c.lineTo(80, 310); c.arc(280, 310, 200, Math.PI, 0); c.lineTo(480, 610); c.closePath(); c.clip(); cover(pic, 80, 110, 400, 500); c.restore();
+        if (logo) { var lw = 270; c.drawImage(logo, 80 + (400 - lw) / 2, 650, lw, lw * logo.height / logo.width); }
+        eyebrow(1000, 530, K.gray);
+        var h = total === 1 ? ['תור', 'אחרון'] : ['תורים', 'אחרונים'];
+        txt(h[0], 1000, 668, '132px Bellefair', K.ink); txt(h[1], 1000, 798, '132px Bellefair', K.sage);
+        if (sub) txt(sub, 1000, 852, '400 34px Assistant', K.gray);
+        var top = 900, itH = Math.min(146, (1500 - top - (days.length > MAXD ? 40 : 0)) / N);
+        c.strokeStyle = K.pink; c.lineWidth = 3; c.setLineDash([10, 10]); c.beginPath(); c.moveTo(977, top + itH / 2); c.lineTo(977, top + itH * (N - .5)); c.stroke(); c.setLineDash([]);
+        shown.forEach(function (d, i) {
+          var mid = top + itH * i + itH / 2;
+          c.fillStyle = K.cream; c.beginPath(); c.arc(977, mid, 23, 0, Math.PI * 2); c.fill(); c.strokeStyle = K.sage; c.lineWidth = 3; c.stroke();
+          c.fillStyle = K.sage; c.beginPath(); c.arc(977, mid, 9, 0, Math.PI * 2); c.fill();
+          txt('יום ' + DAYS[dow(d.date)], 918, mid - 2, '700 46px Assistant', K.ink); txt(+d.date.slice(8) + ' ב' + MONTHS_HE[+d.date.slice(5, 7) - 1], 918, mid + 42, '400 32px Assistant', K.gray);
+          var list = (grid && d.all ? d.all : d.times), cap3 = grid ? 5 : 4, more3 = list.length > cap3 ? list.length - (cap3 - 1) : 0, x = 80;
+          if (more3) list = list.slice(0, cap3 - 1);
+          c.font = '66px Bellefair'; var need = list.reduce(function (n, m) { return n + c.measureText(tm(m)).width; }, 0) + (list.length - 1) * 37 + (more3 ? 110 : 0), fs = Math.round(Math.max(40, Math.min(66, 66 * 540 / need)));
+          if (more3) txt('ועוד ' + more3, 80 + 540 * Math.min(1, need / 540 * fs / 66) + 6, mid + 12, '700 30px Assistant', K.gray, 'left');
+          list.forEach(function (m, j) {
+            var s = tm(m), free = d.times.indexOf(m) > -1; c.font = fs + 'px Bellefair'; var w = c.measureText(s).width;
+            if (j) { txt('•', x + fs * .28, mid + fs * .28, Math.round(fs * .62) + 'px Bellefair', K.pink, 'center'); x += fs * .56; }
+            txt(s, x, mid + fs * .34, fs + 'px Bellefair', free ? K.ink : K.off, 'left'); if (!free) strike(x + w / 2, mid, w); x += w;
+          });
+        });
+        moreDays(days.length - MAXD, W / 2, top + itH * N + 30, K.gray);
+        c.fillStyle = K.sage; c.beginPath(); c.moveTo(0, 1558); c.bezierCurveTo(200, 1508, 340, 1506, 540, 1544); c.bezierCurveTo(740, 1582, 880, 1578, W, 1528); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
+        c.font = '700 50px Assistant'; var cta = 'לקביעת תור – הקישור כאן', tw = c.measureText(cta).width, r0 = (W + tw + 28 + 96) / 2;
+        txt(cta, r0, 1740, '700 50px Assistant', '#fff'); arrowDot(r0 - tw - 28 - 48, 1722, 48);
+        sp('2.5px'); txt('רפלקסולוגיה  •  עיסוי משולב  •  אבנים חמות  •  כוסות רוח', W / 2, 1856, '600 30px Assistant', K.tint, 'center'); sp('0px');
       }
     });
   }
@@ -1268,10 +1355,20 @@
         (pre.day ? '<option value="day">' + esc(dateHe(pre.day)) + '</option>' : '') +
         '<option value="week">השבוע</option><option value="next7">7 הימים הקרובים</option><option value="nextweek">השבוע הבא</option></select></div>' +
         '<div><label for="sh-s">טיפול</label><select id="sh-s" name="svc"><option value="">כל הטיפולים</option>' + svcs.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="ad-seg ad-seg-wide" role="group" aria-label="עיצוב התמונה" data-mt="10"><button type="button" data-design="1" aria-pressed="true">1 · צילום</button><button type="button" data-design="2" aria-pressed="false">2 · כרטיס הזמנה</button><button type="button" data-design="3" aria-pressed="false">3 · מגזין</button></div>' +
         '<div class="ad-seg ad-seg-wide" role="group" aria-label="סגנון התמונה" data-mt="10"><button type="button" data-style="grid" aria-pressed="true">כל השעות (התפוסות באפור)</button><button type="button" data-style="list" aria-pressed="false">רק הפנויות</button></div>' +
         '<div id="sh-body" class="ad-share"><p class="ad-loading">מכינה…</p></div>', function () {}, { noOk: true, cancel: 'סגירה' });
       d.classList.add('ad-dlg-wide');
-      var f = d.querySelector('form'), body = d.querySelector('#sh-body'), seq = 0, style = 'grid';
+      var f = d.querySelector('form'), body = d.querySelector('#sh-body'), seq = 0, style = 'grid', design = 1;
+      try { design = +localStorage.getItem('ad_share_design') || 1; } catch (e) {}
+      var dseg = d.querySelector('[aria-label="עיצוב התמונה"]');
+      function markDesign() { dseg.querySelectorAll('[data-design]').forEach(function (x) { x.setAttribute('aria-pressed', String(+x.dataset.design === design)); }); }
+      markDesign();
+      dseg.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-design]'); if (!b || +b.dataset.design === design) return;
+        design = +b.dataset.design; try { localStorage.setItem('ad_share_design', String(design)); } catch (e2) {}
+        markDesign(); build();
+      });
       d.querySelector('[aria-label="סגנון התמונה"]').addEventListener('click', function (e) {
         var b = e.target.closest('[data-style]'); if (!b || b.dataset.style === style) return;
         style = b.dataset.style;
@@ -1302,7 +1399,7 @@
           if (!days.length) { body.innerHTML = '<p class="ad-empty ad-empty-big">אין תורים פנויים בטווח הזה – הכול מלא 🌿</p>'; return; }
           var text = shareText(days, rg, svc);
           var grid = style === 'grid';
-          storyImage(grid ? withAll(days, rg) : days, rg, svc, grid).then(function (cv) {
+          storyImage(grid ? withAll(days, rg) : days, rg, svc, grid, design).then(function (cv) {
             if (my !== seq) return;
             var url = cv.toDataURL('image/png');
             body.innerHTML = '<img class="ad-story" alt="תצוגה מקדימה של התמונה לסטטוס" src="' + url + '">' +
