@@ -17,7 +17,7 @@ import services from '../api/services.js';
 applyBrand(brandData);
 
 const routes = { admin, appointment, availability, book, cron, services };
-const MAX_BODY = 20000;
+const MAX_BODY = 200000;
 const REMIND_CRON = '0 15 * * *';
 
 /** The handlers read settings from process.env; make sure every text variable / secret is there. */

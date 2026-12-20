@@ -2,7 +2,7 @@
 // GET  /api/admin?action=me|appointments|settings|vouchers|news
 // POST /api/admin { action: login|logout|create|status|move|config|service|reminder|seen|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
 import { getStore } from '../lib/booking/store.js';
-import { arrivedAt, nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays, BRAND } from '../lib/booking/core.js';
+import { arrivedAt, nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays, cleanServiceImage, BRAND } from '../lib/booking/core.js';
 import { syncCalendar } from '../lib/booking/integrations.js';
 import { waConfigured, waProvider, sendReminder, runAutoReminders, reminderPreview } from '../lib/booking/whatsapp.js';
 import { send, fail, body, query, clientIp, apptLink, sameOrigin, adminConfigured, checkPassword, isAdmin, sessionCookie, clearCookie } from '../lib/booking/http.js';
@@ -142,20 +142,50 @@ export default async function handler(req, res) {
         return send(res, 200, { ok: true, config: next });
       }
       case 'service': {
+        // { service: { id?, ...fields } } – no id = a new treatment. Only the fields that were sent change.
         const s = input.service || {};
         const services = await store.listServices();
-        const cur = services.find((x) => x.id === s.id);
-        if (!cur) return fail(res, 404, 'notfound');
+        const cur = s.id ? services.find((x) => x.id === s.id) : null;
+        if (s.id && !cur) return fail(res, 404, 'notfound');
+        if (!cur && services.length >= 30) return fail(res, 400, 'fields');
+        const base = cur || { id: 's' + newToken().replace(/[^a-z0-9]/gi, '').slice(0, 9).toLowerCase(), name: '', durationMin: 60, price: null, active: true,
+          sort: services.reduce((m, x) => Math.max(m, x.sort || 0), 0) + 1, blurb: '', image: null, note: '' };
+        const name = String(s.name ?? base.name).trim().slice(0, 60) || base.name;
+        if (!name) return fail(res, 400, 'fields');
         const next = {
-          ...cur,
-          name: String(s.name ?? cur.name).trim().slice(0, 60) || cur.name,
-          price: s.price === null || s.price === '' ? null : Number.isInteger(Number(s.price)) ? Number(s.price) : cur.price,
-          durationMin: [30, 45, 60, 75, 90, 120].includes(Number(s.durationMin)) ? Number(s.durationMin) : cur.durationMin,
-          active: typeof s.active === 'boolean' ? s.active : cur.active,
-          note: String(s.note ?? cur.note ?? '').slice(0, 400)
+          ...base,
+          name,
+          price: s.price === undefined ? base.price : s.price === null || s.price === '' ? null : Number.isInteger(Number(s.price)) && Number(s.price) >= 0 ? Number(s.price) : base.price,
+          durationMin: [30, 45, 60, 75, 90, 120].includes(Number(s.durationMin)) ? Number(s.durationMin) : base.durationMin,
+          active: typeof s.active === 'boolean' ? s.active : base.active,
+          blurb: String(s.blurb ?? base.blurb ?? '').slice(0, 200),
+          image: s.image === undefined ? base.image : s.image === null ? null : cleanServiceImage(s.image) ?? base.image,
+          note: String(s.note ?? base.note ?? '').slice(0, 400)
         };
+        if (s.image && !cleanServiceImage(s.image)) return fail(res, 400, 'image');
+        await store.seedServices(services); // no-op once the table has rows
         await store.saveService(next);
-        return send(res, 200, { ok: true, service: next });
+        return send(res, 200, { ok: true, service: next, created: !cur });
+      }
+      case 'serviceOrder': {
+        const services = await store.listServices();
+        const ids = Array.isArray(input.ids) ? input.ids.map(String) : [];
+        if (ids.length !== services.length || services.some((x) => !ids.includes(x.id))) return fail(res, 400, 'fields');
+        await store.seedServices(services);
+        for (const x of services) { const sort = ids.indexOf(x.id) + 1; if (x.sort !== sort) await store.saveService({ ...x, sort }); }
+        return send(res, 200, { ok: true });
+      }
+      case 'serviceDelete': {
+        const services = await store.listServices();
+        const cur = services.find((x) => x.id === input.id);
+        if (!cur) return fail(res, 404, 'notfound');
+        if (services.length <= 1) return fail(res, 409, 'last_service');
+        const future = await store.listAppointments(now.date, addDays(now.date, 400));
+        if (future.some((a) => a.serviceId === cur.id && a.status === 'confirmed')) return fail(res, 409, 'service_booked');
+        if ((await store.listVouchers()).some((v) => v.serviceId === cur.id && v.status === 'active')) return fail(res, 409, 'service_voucher');
+        await store.seedServices(services);
+        await store.deleteService(cur.id);
+        return send(res, 200, { ok: true });
       }
       case 'addBlock': {
         const { dateFrom, dateTo = dateFrom } = input;

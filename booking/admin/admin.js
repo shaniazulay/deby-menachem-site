@@ -21,7 +21,7 @@
   var DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
   /* line icons in the stroke weight of the tab icons – replace the emoji that made the UI look generic */
   var ICONS = {
-    plus: 'M12 5v14M5 12h14', bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
+    plus: 'M12 5v14M5 12h14', grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01', trash: 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12', chev: 'M6 9l6 6l6-6', cam: 'M4 8h3l1.5-2h7L17 8h3v11H4zM12 11a3 3 0 1 0 0 6a3 3 0 1 0 0-6', bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
     share: 'M4 10v4h3l6 4V6l-6 4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
     unlock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 5.8-1.1', check: 'M5 12.5l4.5 4.5L19 7.5', chat: 'M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.6z',
     move: 'M7 7h11l-3-3M17 17H6l3 3', x: 'M6.5 6.5l11 11M17.5 6.5l-11 11', more: 'M6 12h.01M12 12h.01M18 12h.01',
@@ -1000,35 +1000,144 @@
 
   /* ---------- treatments ---------- */
   function services() {
+    var SVC_ERR = { last_service: 'חייב להישאר טיפול אחד לפחות. אפשר לכבות אותו במקום למחוק.', service_booked: 'יש תורים עתידיים לטיפול הזה, ולכן אי אפשר למחוק אותו. אפשר לכבות אותו, והוא לא יופיע בעמוד הזימון.', service_voucher: 'יש שובר פעיל לטיפול הזה, ולכן אי אפשר למחוק אותו. אפשר לכבות אותו במקום.', image: 'התמונה לא נשמרה. נסי תמונה אחרת (JPG או PNG).' };
+    var svcMsg = function (x) { return SVC_ERR[x.error] || errMsg(x); };
+    var pic = function (s) { return /^data:image\//.test(s.image || '') ? s.image : '../../assets/img/' + (s.image || BR.fallbackImage); };
+    var meta = function (s) { return s.durationMin + ' דק׳' + (s.price == null ? '' : ' · ' + s.price + ' ₪'); };
+    function card(s, open) {
+      return '<li class="ad-svc' + (s.active ? '' : ' off') + (open ? ' open' : '') + '" data-id="' + esc(s.id) + '"><div class="ad-svc-top">' +
+        '<button type="button" class="ad-svc-grip" aria-label="שינוי סדר: גרירה, או חץ למעלה ולמטה">' + ic('grip') + '</button>' +
+        '<button type="button" class="ad-svc-pic" aria-label="החלפת תמונה"><img src="' + esc(pic(s)) + '" alt="">' + ic('cam') + '</button>' +
+        '<button type="button" class="ad-svc-ttl" aria-expanded="' + (open ? 'true' : 'false') + '"><b>' + esc(s.name) + '</b><span>' + esc(meta(s)) + '</span></button>' +
+        '<span class="ad-svc-state" role="status"></span>' +
+        '<label class="ad-switch"><input type="checkbox" name="active"' + (s.active ? ' checked' : '') + '><i></i><span class="sr-only">פתוח לזימון</span></label>' +
+        '<button type="button" class="ad-svc-open" aria-label="פרטי הטיפול">' + ic('chev') + '</button></div>' +
+        '<form class="ad-svc-body" novalidate><div class="ad-row">' +
+        '<div><label for="n-' + s.id + '">שם</label><input id="n-' + s.id + '" name="name" required maxlength="60" value="' + esc(s.name) + '"></div>' +
+        '<div><label for="p-' + s.id + '">מחיר (₪)</label><input id="p-' + s.id + '" name="price" type="number" inputmode="numeric" min="0" value="' + (s.price == null ? '' : s.price) + '"></div>' +
+        '<div><label for="d-' + s.id + '">משך</label><select id="d-' + s.id + '" name="durationMin">' + [30, 45, 60, 75, 90, 120].map(function (m) { return '<option' + (m === s.durationMin ? ' selected' : '') + ' value="' + m + '">' + m + ' דק׳</option>'; }).join('') + '</select></div></div>' +
+        '<div data-mt="10"><label for="b-' + s.id + '">תיאור קצר (מופיע בכרטיס הטיפול בעמוד הזימון)</label><textarea id="b-' + s.id + '" name="blurb" maxlength="200" rows="2">' + esc(s.blurb || '') + '</textarea></div>' +
+        '<div data-mt="10"><label for="o-' + s.id + '">הערה שמופיעה כשבוחרים את הטיפול</label><textarea id="o-' + s.id + '" name="note" maxlength="400" rows="2">' + esc(s.note || '') + '</textarea></div>' +
+        '<div class="ad-svc-foot" data-mt="12"><button type="button" class="ad-btn ghost" data-act="pic">' + ic('cam') + 'החלפת תמונה</button>' +
+        '<button type="button" class="ad-btn ghost danger" data-act="del">' + ic('trash') + 'מחיקת הטיפול</button></div></form></li>';
+    }
+    function draw(list, openId) {
+      setMain('<div class="ad-svc-head"><p class="ad-hint">כל שינוי נשמר מעצמו. גוררים את הידית כדי לשנות את הסדר בעמוד הזימון. טיפול כבוי לא מופיע שם, ותורים שכבר נקבעו לא משתנים.</p>' +
+        '<button class="ad-btn" type="button" id="svc-new">' + ic('plus') + 'טיפול חדש</button></div>' +
+        '<ul class="ad-svcs" id="svcs">' + list.map(function (s) { return card(s, s.id === openId); }).join('') + '</ul><input type="file" id="svc-file" accept="image/*" hidden>');
+      var ul = document.getElementById('svcs'), file = document.getElementById('svc-file'), picFor = null;
+      document.getElementById('svc-new').onclick = function () {
+        api('service', { service: { name: 'טיפול חדש', active: false } }).then(function (x) {
+          if (!x.ok) return toast(svcMsg(x));
+          S.settings = null; list.push(x.service); draw(list, x.service.id);
+          var inp = document.getElementById('n-' + x.service.id); if (inp) { inp.focus(); inp.select(); }
+          toast('נוסף טיפול חדש. הוא כבוי עד שתדליקי אותו ✓');
+        });
+      };
+      file.onchange = function () {
+        var f = file.files[0], li = picFor; file.value = '';
+        if (!f || !li) return;
+        shrink(f).then(function (url) { li.querySelector('.ad-svc-pic img').src = url; li._save({ image: url }); }, function () { toast(SVC_ERR.image); });
+      };
+      Array.prototype.forEach.call(ul.children, function (li) { wire(li); });
+
+      function wire(li) {
+        var id = li.dataset.id, form = li.querySelector('form'), state = li.querySelector('.ad-svc-state'), pending = null, timer = null, busy = false;
+        var cur = function () { return list.filter(function (s) { return s.id === id; })[0]; };
+        function flush() {
+          if (busy || !pending) return;
+          var send = pending; pending = null; busy = true; state.textContent = 'שומרת…'; state.className = 'ad-svc-state';
+          api('service', { service: Object.assign({ id: id }, send) }).then(function (x) {
+            busy = false;
+            if (!x.ok) { state.textContent = 'לא נשמר'; state.className = 'ad-svc-state bad'; toast(svcMsg(x)); }
+            else {
+              Object.assign(cur(), x.service); S.settings = null;
+              li.querySelector('.ad-svc-ttl b').textContent = x.service.name; li.querySelector('.ad-svc-ttl span').textContent = meta(x.service);
+              li.classList.toggle('off', !x.service.active);
+              if (!pending) { state.innerHTML = ic('check') + 'נשמר'; state.className = 'ad-svc-state ok'; }
+            }
+            li.classList.remove('wait'); S.dirty = !!ul.querySelector('.ad-svc.wait');
+            if (pending) { li.classList.add('wait'); S.dirty = true; flush(); }
+          });
+        }
+        li._save = function (p, now) {
+          pending = Object.assign(pending || {}, p); li.classList.add('wait'); S.dirty = true;
+          clearTimeout(timer); timer = setTimeout(flush, now ? 0 : 700);
+        };
+        form.addEventListener('input', function (e) {
+          var el = e.target, v = el.value;
+          if (el.name === 'name' && !v.trim()) { state.textContent = 'צריך שם לטיפול'; state.className = 'ad-svc-state bad'; return; }
+          var p = {}; p[el.name] = el.name === 'price' ? (v === '' ? null : +v) : el.name === 'durationMin' ? +v : v; li._save(p, el.tagName === 'SELECT');
+        });
+        form.addEventListener('submit', function (e) { e.preventDefault(); });
+        li.querySelector('[name="active"]').onchange = function () { li._save({ active: this.checked }, true); };
+        var toggle = function () { var on = !li.classList.contains('open'); li.classList.toggle('open', on); li.querySelector('.ad-svc-ttl').setAttribute('aria-expanded', on ? 'true' : 'false'); };
+        li.querySelector('.ad-svc-ttl').onclick = toggle; li.querySelector('.ad-svc-open').onclick = toggle;
+        var choose = function () { picFor = li; file.click(); };
+        li.querySelector('.ad-svc-pic').onclick = choose; form.querySelector('[data-act="pic"]').onclick = choose;
+        form.querySelector('[data-act="del"]').onclick = function () {
+          confirmDialog('למחוק את "' + cur().name + '"?', 'הטיפול יוסר מעמוד הזימון ומהרשימה. תורים שכבר התקיימו נשארים ביומן ובדוח ההכנסות.', 'מחיקה', true).then(function (go) {
+            if (!go) return;
+            api('serviceDelete', { id: id }).then(function (x) {
+              if (!x.ok) return toast(svcMsg(x));
+              S.settings = null; list.splice(list.indexOf(cur()), 1); li.remove(); toast('הטיפול נמחק ✓');
+            });
+          });
+        };
+        /* order: drag the handle (mouse or finger), or focus it and use the arrow keys */
+        var grip = li.querySelector('.ad-svc-grip');
+        var saveOrder = function () {
+          var ids = Array.prototype.map.call(ul.children, function (x) { return x.dataset.id; });
+          if (ids.join() === list.map(function (s) { return s.id; }).join()) return;
+          list.sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id); });
+          api('serviceOrder', { ids: ids }).then(function (x) { if (!x.ok) return toast(svcMsg(x)); S.settings = null; toast('הסדר נשמר ✓'); });
+        };
+        grip.addEventListener('pointerdown', function (e) {
+          e.preventDefault(); try { grip.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ } ul.classList.add('dragging'); li.classList.add('drag');
+          var move = function (ev) {
+            var prev = li.previousElementSibling, next = li.nextElementSibling, r;
+            if (prev && (r = prev.getBoundingClientRect()) && ev.clientY < r.top + r.height / 2) ul.insertBefore(li, prev);
+            else if (next && (r = next.getBoundingClientRect()) && ev.clientY > r.top + r.height / 2) ul.insertBefore(next, li);
+          };
+          var up = function () {
+            grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+            ul.classList.remove('dragging'); li.classList.remove('drag'); saveOrder();
+          };
+          grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+        });
+        grip.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          var prev = li.previousElementSibling, next = li.nextElementSibling;
+          if (e.key === 'ArrowUp' && prev) ul.insertBefore(li, prev); else if (e.key === 'ArrowDown' && next) ul.insertBefore(next, li); else return;
+          grip.focus(); saveOrder();
+        });
+      }
+    }
+    /* a chosen photo → a small 4:3 picture kept with the treatment (no storage service needed) */
+    function shrink(f) {
+      return new Promise(function (res, rej) {
+        if (!/^image\//.test(f.type) || f.size > 15e6) return rej();
+        var fr = new FileReader(); fr.onerror = rej;
+        fr.onload = function () {
+          var im = new Image(); im.onerror = rej;
+          im.onload = function () {
+            var W = 640, H = 480, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+            var k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
+            cv.getContext('2d').drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+            var out = '', q = 0.82, type = 'image/webp';
+            if (cv.toDataURL(type, q).indexOf('data:image/webp') !== 0) type = 'image/jpeg';
+            do { out = cv.toDataURL(type, q); q -= 0.12; } while (out.length > 150000 && q > 0.3);
+            out.length > 150000 ? rej() : res(out);
+          };
+          im.src = fr.result;
+        };
+        fr.readAsDataURL(f);
+      });
+    }
     loadSettings(true).then(function (r) {
       if (!r.ok) return failView(r, services);
-      setMain('<p class="ad-hint ad-hint-top">טיפול "כבוי" לא מופיע בעמוד הזימון. תורים שכבר נקבעו לא משתנים.</p>' + r.services.map(function (s) {
-        return '<section class="ad-card"><h2>' + esc(s.name) + (s.active ? '' : ' <span class="ad-tag red">כבוי</span>') + '</h2><form data-svc="' + esc(s.id) + '"><div class="ad-row">' +
-          '<div><label for="n-' + s.id + '">שם</label><input id="n-' + s.id + '" name="name" required maxlength="60" value="' + esc(s.name) + '"></div>' +
-          '<div><label for="p-' + s.id + '">מחיר (₪)</label><input id="p-' + s.id + '" name="price" type="number" min="0" value="' + (s.price == null ? '' : s.price) + '"></div>' +
-          '<div><label for="d-' + s.id + '">משך</label><select id="d-' + s.id + '" name="dur">' + [30, 45, 60, 75, 90, 120].map(function (m) { return '<option' + (m === s.durationMin ? ' selected' : '') + ' value="' + m + '">' + m + ' דק׳</option>'; }).join('') + '</select></div>' +
-          '<div><label for="a-' + s.id + '">פתוח לזימון</label><select id="a-' + s.id + '" name="active"><option value="1"' + (s.active ? ' selected' : '') + '>כן</option><option value="0"' + (s.active ? '' : ' selected') + '>לא (כבוי)</option></select></div></div>' +
-          '<div data-mt="10"><label for="o-' + s.id + '">הערה שמופיעה כשבוחרים את הטיפול</label><textarea id="o-' + s.id + '" name="note" maxlength="400">' + esc(s.note || '') + '</textarea></div>' +
-          '<p data-mt="12"><button class="ad-btn" disabled>שמירה</button> <span class="ad-hint ad-unsaved" hidden>יש שינויים שלא נשמרו</span></p></form></section>';
-      }).join(''));
-      main().querySelectorAll('form[data-svc]').forEach(function (f) {
-        var btn = f.querySelector('button'), flag = f.querySelector('.ad-unsaved');
-        var mark = function () { btn.disabled = false; flag.hidden = false; S.dirty = true; };
-        f.addEventListener('input', mark); f.addEventListener('change', mark);
-        f.onsubmit = function (e) {
-          e.preventDefault();
-          if (!f.name.value.trim()) return toast('צריך שם לטיפול');
-          btn.disabled = true;
-          api('service', { service: { id: f.dataset.svc, name: f.name.value, price: f.price.value === '' ? null : +f.price.value, durationMin: +f.dur.value, active: f.active.value === '1', note: f.note.value } })
-            .then(function (x) {
-              if (!x.ok) { btn.disabled = false; return toast(errMsg(x)); }
-              flag.hidden = true; S.settings = null;
-              S.dirty = !!main().querySelector('.ad-unsaved:not([hidden])');
-              toast('נשמר ✓');
-              f.closest('section').querySelector('h2').innerHTML = esc(x.service.name) + (x.service.active ? '' : ' <span class="ad-tag red">כבוי</span>');
-            });
-        };
-      });
+      draw(r.services.slice().sort(function (a, b) { return a.sort - b.sort; }));
     });
   }
 
