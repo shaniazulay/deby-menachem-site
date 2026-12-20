@@ -99,6 +99,7 @@
 
 ## גרסת Cloudflare (20/12/2026, ענף `cloudflare`, לא מוזג ל-main)
 - **עותק ניסיון באוויר:** https://booking-demo.shani-studio.workers.dev (נבדק 20/12/2026 שנפתח בדף הבית מלמעלה; 29 בדיקות מול הכתובת החיה עברו). מאז 20/12/2026 בערב מציג את עותק ההדגמה "סטודיו לילך" (לא את דבי), ומסומן noindex; נבדק שוב אחרי ההעלאה: דף הבית נפתח מלמעלה בדסקטופ ובמובייל, 29 בדיקות עברו, ואין פרטים של דבי בקבצים המוגשים. הכניסה לניהול בסיסמה שהמשתמשת הקלידה, ולא נבדקה על ידי Claude.
+- **פריסה אוטומטית (20/12/2026):** ה-Worker booking-demo מחובר ב-Cloudflare (Workers Builds) לריפו deby-menachem-site, ענף ייצור `cloudflare`. כל דחיפה לענף `cloudflare` מעלה לבד את האתר של לילך, בלי deploy מהמחשב. הגדרות: פקודת פריסה `npx wrangler@4 deploy`, בלי פקודת בנייה, תצוגות מקדימות כבויות (כדי שדחיפות ל-main של דבי לא יפעילו בנייה), ומשתנה בנייה SKIP_DEPENDENCY_INSTALL=1. לאפליקציית GitHub של Cloudflare יש גישה רק לריפו הזה. לכן: דוחפים ל-`cloudflare` רק מה שמוכן לעלות לאוויר.
 - פקודות wrangler מריצה המשתמשת בטרמינל שלה עם `$env:NODE_OPTIONS = '--use-system-ca'` (בגלל Avast); Claude לא מריץ אותן.
 - המטרה: לארח לקוחות חדשים של המשתמשת (מערכת התורים כמוצר) בלי עלות חודשית לכל לקוח. האתר של דבי נשאר על Vercel + Supabase.
 - אותה מערכת על Cloudflare Workers + D1: `cloudflare/worker.js` (מתאם שמריץ את `api/*.js` כמו שהן), `cloudflare/schema.sql`, `cloudflare/_headers`, `wrangler.toml`, `scripts/build-cf.mjs` (רשימה סגורה של קבצים ציבוריים), וחיבור `d1Store` ב-`lib/booking/store.js`. Worker אחד ובסיס נתונים אחד לכל לקוח.
