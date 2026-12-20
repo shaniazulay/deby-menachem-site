@@ -4,6 +4,8 @@ name = "booking-demo"
 main = "cloudflare/worker.js"
 compatibility_date = "2025-10-01"
 compatibility_flags = ["nodejs_compat"]
+# No extra per-version preview addresses: one public address per customer.
+preview_urls = false
 
 [build]
 command = "node scripts/build-cf.mjs"
@@ -16,8 +18,8 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "booking-demo"
-# Placeholder for local development. Replace with the id printed by `wrangler d1 create` before deploying.
-database_id = "00000000-0000-0000-0000-000000000000"
+# The id printed by `wrangler d1 create` (not a secret). Local development uses its own copy under .wrangler/
+database_id = "acf84788-2a35-481b-a6f6-5cac893ee880"
 
 [triggers]
 crons = ["0 3 * * *", "0 15 * * *"]
