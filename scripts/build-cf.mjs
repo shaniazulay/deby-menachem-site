@@ -71,10 +71,20 @@ function htmlBrand(t) {
     .replace(/972584502900/g, c.wa).replace(/058-450-2900/g, h.phoneDisplay)
     .replace(/דבורה \(דבי\) מנחם|דבורה מנחם|דבי מנחם/g, h.name).replace(/מגדל העמק/g, h.city);
 }
+/** A business may have its own look for the admin screens: brand.json → "admin": { "fonts": "<Google Fonts css2 address>", "css": "theme.css?v=1" }
+ *  (the css file sits in brands/<name>/public/booking/admin/). Without it the admin looks the same as for everyone. */
+function adminLook(t, rel) {
+  const a = brand.admin;
+  if (!a || !/admin[\\/]index\.html$/.test(rel)) return t;
+  if (a.fonts) t = t.replace(/<link href="https:\/\/fonts\.googleapis\.com\/css2[^"]*" rel="stylesheet">/, `<link href="${a.fonts}" rel="stylesheet">`);
+  if (a.themeColor) t = t.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${a.themeColor}">`);
+  if (a.css) t = t.replace(/(<link rel="stylesheet" href="\.\.\/booking\.css[^"]*">)/, `$1\n  <link rel="stylesheet" href="${a.css}">`);
+  return t;
+}
 function bookingFile(t, rel) {
   if (rel.endsWith('.js')) return jsBrand(t);
   if (rel.endsWith('.css')) return recolor(t.replace(/^\/\*[\s\S]*?\*\/\s*/, ''));
-  if (rel.endsWith('.html')) return htmlBrand(t);
+  if (rel.endsWith('.html')) return adminLook(htmlBrand(t), rel);
   return t;
 }
 

@@ -1,0 +1,135 @@
+/* Admin look for this business only (loaded after booking.css). The shared screens stay as they are for everyone else.
+   Idea: a calm working tool – deep aubergine frame, one text family (Rubik), dense rows, one coral accent for "act now". */
+body.ad {
+  --sans: 'Rubik', 'Assistant', Arial, sans-serif; --serif: 'Rubik', 'Assistant', Arial, sans-serif;
+  --bg: #f4f1f6; --surface: #fff; --ink: #221a26; --ink2: #463b4b; --muted: #7b7081; --hair: rgba(47, 30, 56, .09); --line: #e7e1ea;
+  --frame: #281e2d; --frame2: #32263a; --act: #a35f52; --act-d: #8c4f43; --r: 18px;
+  --sh1: 0 1px 2px rgba(47, 30, 56, .05), 0 10px 24px -18px rgba(47, 30, 56, .22);
+  --sh2: 0 2px 6px rgba(47, 30, 56, .06), 0 24px 48px -24px rgba(47, 30, 56, .32);
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-feature-settings: 'tnum' 1; -webkit-font-smoothing: antialiased;
+}
+body.ad :focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+
+/* ---------- frame: side menu ---------- */
+@media (min-width: 701px) {
+  body.ad .ad-side { background: var(--frame); border: 0; padding: 18px 12px; background-image: radial-gradient(120% 60% at 100% 100%, rgba(201, 138, 125, .2), transparent 60%); }
+  body.ad .ad-brand img { filter: brightness(0) invert(1); opacity: .95; }
+  body.ad .ad-tabs button { color: rgba(255, 255, 255, .7); border-radius: 12px; font-weight: 500; }
+  body.ad .ad-tabs button:hover:not([aria-current]) { background: rgba(255, 255, 255, .07); color: #fff; }
+  body.ad .ad-tabs button[aria-current="page"] { background: rgba(255, 255, 255, .12); color: #fff; font-weight: 600; }
+  body.ad .ad-tabs button[aria-current="page"]::before { background: var(--pink); width: 4px; }
+  body.ad .ad-side-foot { border-top-color: rgba(255, 255, 255, .12); }
+  body.ad .ad-navlink { color: rgba(255, 255, 255, .62); font-weight: 500; }
+  body.ad .ad-navlink:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+}
+@media (min-width: 1024px) {
+  body.ad .ad-side { padding: 22px 16px; }
+  body.ad .ad-brand { padding: 4px 12px 22px; }
+  body.ad .ad-side-h { color: rgba(255, 255, 255, .42) !important; font-weight: 500; letter-spacing: .08em; }
+  body.ad .ad-tabs button { height: 44px; font-size: 15px; }
+}
+
+/* ---------- page head ---------- */
+body.ad .ad-ph, body.ad .ad-main { max-width: 1180px; }
+body.ad .ad-ph { padding-top: 26px; }
+body.ad .ad-over { color: var(--muted); font-weight: 500; letter-spacing: .02em; }
+body.ad .ad-over::before { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); }
+body.ad .ad-ph h1 { margin-top: 6px; font: 600 clamp(24px, 4.4vw, 32px)/1.15 var(--sans); letter-spacing: -.01em; }
+body.ad .ad-sub { color: var(--muted); font-size: 15px; }
+body.ad .ad-card h2 { font: 600 20px/1.25 var(--sans); letter-spacing: -.005em; }
+body.ad .ad-card h3 { font-weight: 600; }
+body.ad .ad-card { border-radius: var(--r); border-color: var(--hair); box-shadow: var(--sh1); }
+
+/* ---------- controls ---------- */
+body.ad .ad-btn { border-radius: 12px; font-weight: 500; }
+body.ad .ad-btn.pink { background: var(--act); box-shadow: 0 10px 22px -10px rgba(163, 95, 82, .8); }
+body.ad .ad-btn.pink:hover { background: var(--act-d); }
+body.ad .ad-btn.ghost { background: var(--surface); border-color: var(--line); color: var(--ink2); }
+body.ad .ad-btn.ghost:hover { background: #faf8fb; border-color: #d6cddb; color: var(--ink); }
+body.ad .ad-btn.danger { background: var(--surface); }
+body.ad .ad-btn.danger-solid { background: var(--error); }
+body.ad .ad-btn.sm { font-size: 13.5px; }
+body.ad input, body.ad select, body.ad textarea { border-color: var(--line); font-family: var(--sans); }
+body.ad input:focus, body.ad select:focus, body.ad textarea:focus { border-color: var(--sage); box-shadow: 0 0 0 3px rgba(95, 75, 102, .14); outline: 0; }
+body.ad label { font-weight: 500; color: var(--muted); }
+body.ad .ad-seg { background: #e9e3ec; border-radius: 12px; }
+body.ad .ad-seg button { font-weight: 500; }
+body.ad .ad-seg button[aria-pressed="true"] { color: var(--sage-dark); font-weight: 600; }
+body.ad .ad-tag { font-weight: 500; }
+body.ad .ad-hint { color: var(--muted); }
+
+/* ---------- today: numbers ---------- */
+body.ad .ad-stats > div { border-radius: var(--r); border-color: var(--hair); padding: 16px 18px; gap: 6px; }
+body.ad .ad-stats b { font: 600 34px/1 var(--sans); letter-spacing: -.02em; }
+body.ad .ad-stats span { font-size: 13px; font-weight: 500; }
+body.ad .ad-stats > div:first-child { background: var(--frame); border-color: var(--frame); background-image: radial-gradient(140% 90% at 0 0, rgba(201, 138, 125, .34), transparent 62%); }
+body.ad .ad-stats .next { position: relative; }
+body.ad .ad-stats .next b { font: 600 17px/1.35 var(--sans); letter-spacing: 0; }
+body.ad .ad-stats .next span::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); margin-inline-end: 7px; vertical-align: 1px; }
+body.ad .ad-stats.ad-rep > div:first-child { background: var(--surface); border-color: var(--hair); background-image: none; }
+
+/* ---------- appointments ---------- */
+body.ad .ad-day h3, body.ad .ad-day-empty h3 { font: 600 13px/1.3 var(--sans); color: var(--muted); letter-spacing: .01em; }
+body.ad .ad-day.today h3 { color: var(--ink); }
+body.ad .ad-day .rel, body.ad .ad-day-empty .rel { font-weight: 600; }
+body.ad .ad-appt { border-radius: 16px; border-color: var(--hair); padding: 12px 16px; margin-bottom: 8px; }
+body.ad .ad-appt:hover { box-shadow: var(--sh2); }
+body.ad .ad-appt::before { top: 12px; bottom: 12px; width: 4px; border-radius: 4px; }
+body.ad .ad-appt .tm { display: grid; align-content: center; justify-items: center; min-height: 52px; padding: 6px 4px; border-radius: 12px; background: var(--sagetint); font: 600 17px/1.15 var(--sans); color: var(--sage-dark); text-align: center; }
+body.ad .ad-appt .tm small { margin-top: 2px; font-size: 12px; color: var(--muted); }
+body.ad .ad-appt .av { font: 600 16px/1 var(--sans); }
+body.ad .ad-appt .nm { font: 600 16px/1.3 var(--sans); }
+body.ad .ad-appt .sv { font-size: 14px; }
+body.ad .ad-appt .sv a { border-bottom-color: #d9d0de; }
+body.ad .ad-appt .nt { background: #f7f3f8; }
+body.ad .ad-appt.past:not(.cancelled):not(.no_show) { background: #fbf9fc; }
+body.ad .ad-appt.past:not(.cancelled):not(.no_show)::before { background: #c9bfce; }
+body.ad .ad-appt.past .tm { background: #f1edf3; color: var(--muted); }
+body.ad .ad-empty { color: var(--muted); }
+
+@media (min-width: 900px) {
+  /* one tidy line per appointment: time · who · tags · actions */
+  body.ad .ad-appt { grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; }
+  body.ad .ad-appt .ops { grid-column: auto; flex-wrap: nowrap; }
+  body.ad .ad-appt .who { align-items: center; }
+  body.ad .ad-appt .who > div { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 1px; align-items: center; }
+  body.ad .ad-appt .who .nm { white-space: nowrap; }
+  body.ad .ad-appt .who .tags { flex-wrap: nowrap; overflow: hidden; }
+  body.ad .ad-appt .who .sv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.ad .ad-appt .who .nm { grid-column: 1; }
+  body.ad .ad-appt .who .tags { grid-column: 2; grid-row: 1; margin-top: 0; }
+  body.ad .ad-appt .who .sv, body.ad .ad-appt .who .nt { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) {
+  /* the day's numbers as one slim strip, so the list starts high on the screen */
+  body.ad .ad-stats:not(.ad-rep) { grid-template-columns: auto auto minmax(0, 1fr); }
+  body.ad .ad-stats:not(.ad-rep) > div { flex-direction: row; align-items: baseline; gap: 10px; padding: 14px 20px; min-width: 150px; }
+  body.ad .ad-stats:not(.ad-rep) > div b { font-size: 28px; }
+  body.ad .ad-stats:not(.ad-rep) > .next { flex-direction: row-reverse; justify-content: flex-end; align-items: center; }
+  body.ad .ad-stats:not(.ad-rep) > .next b { font-size: 16px; }
+}
+
+/* ---------- treatments ---------- */
+body.ad .ad-svc { border-color: var(--hair); box-shadow: var(--sh1); }
+body.ad .ad-svc.open { border-color: var(--sage); }
+body.ad .ad-svc-ttl b { font-weight: 600; }
+body.ad .ad-tgl i { background: #d3cbd7; }
+
+/* ---------- windows, login ---------- */
+body.ad dialog h2 { font: 600 21px/1.25 var(--sans); letter-spacing: -.005em; }
+body.ad .ad-login h1 { font: 600 28px/1.2 var(--sans); letter-spacing: -.01em; }
+body.ad .ad-toast { font-family: var(--sans); background: var(--frame); }
+
+/* ---------- phone ---------- */
+@media (max-width: 700px) {
+  body.ad .ad-top { background: rgba(255, 255, 255, .9); }
+  body.ad .ad-ph { padding-top: 18px; }
+  body.ad .ad-tabs button { font-weight: 500; }
+  body.ad .ad-tabs button[aria-current="page"] { color: var(--sage-dark); font-weight: 600; }
+  body.ad .ad-appt { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { body.ad .ad-appt { transition: none; } }
+
+/* ---------- calendar grids: cool neutrals instead of the warm ones ---------- */
+body.ad .ad-grid .tcol, body.ad .ad-mday.out, body.ad .ad-mday.past { background: #f9f6fa; }
+body.ad .ad-sday:hover:not(.on) { background: #f5f1f6; }
