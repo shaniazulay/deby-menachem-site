@@ -106,10 +106,6 @@
     {
       "path": "/api/cron",
       "schedule": "0 3 * * *"
-    },
-    {
-      "path": "/api/cron?job=remind",
-      "schedule": "0 15 * * *"
     }
   ]
 }

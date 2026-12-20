@@ -6,7 +6,7 @@
   var MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
   var V_STATUS = { active: 'פעיל', redeemed: 'מומש', expired: 'פג תוקף', cancelled: 'בוטל' };
   var A_STATUS = { confirmed: 'מאושר', cancelled: 'בוטל', no_show: 'לא הגיעה' };
-  var ERR = { auth: 'צריך להתחבר מחדש', password: 'הסיסמה לא נכונה', rate: 'יותר מדי ניסיונות עם סיסמה שגויה. נסי שוב בעוד שעה.', taken: 'השעה הזאת כבר תפוסה', fields: 'חסר או לא תקין באחד השדות', voucher: 'השובר לא תקין, כבר מומש או שפג תוקפו', voucher_service: 'השובר הזה מיועד לטיפול אחר', voucher_used: 'אי אפשר להחזיר את התור: השובר שלו כבר נוצל בתור אחר או שפג תוקפו. אפשר לקבוע תור חדש בלי שובר.', voucher_in_use: 'השובר רשום על תור פעיל. כדי לשחרר אותו – מבטלים את התור, והשובר חוזר להיות פעיל לבד.', notfound: 'התור לא נמצא – אולי כבר שונה. רענני את העמוד.', not_configured: 'ממשק הניהול עוד לא הוגדר (חסרה סיסמה בהגדרות השרת)', net: 'אין חיבור לאינטרנט', wa_not_configured: 'הוואטסאפ העסקי עוד לא מחובר למערכת', wa_failed: 'וואטסאפ לא קיבל את ההודעה',  server: 'משהו השתבש. נסי שוב.' };
+  var ERR = { auth: 'צריך להתחבר מחדש', password: 'הסיסמה לא נכונה', rate: 'יותר מדי ניסיונות עם סיסמה שגויה. נסי שוב בעוד שעה.', taken: 'השעה הזאת כבר תפוסה', fields: 'חסר או לא תקין באחד השדות', voucher: 'השובר לא תקין, כבר מומש או שפג תוקפו', voucher_service: 'השובר הזה מיועד לטיפול אחר', voucher_used: 'אי אפשר להחזיר את התור: השובר שלו כבר נוצל בתור אחר או שפג תוקפו. אפשר לקבוע תור חדש בלי שובר.', voucher_in_use: 'השובר רשום על תור פעיל. כדי לשחרר אותו – מבטלים את התור, והשובר חוזר להיות פעיל לבד.', notfound: 'התור לא נמצא – אולי כבר שונה. רענני את העמוד.', not_configured: 'ממשק הניהול עוד לא הוגדר (חסרה סיסמה בהגדרות השרת)', net: 'אין חיבור לאינטרנט', server: 'משהו השתבש. נסי שוב.' };
   var REMINDER_KEY = 'תזכורת ליום שלפני';
   /* [id, label, short label for the phone's bottom bar, icon path] */
   var TABS = [['cal', 'יומן', 'יומן', 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4'], ['blocks', 'חסימות וחופשות', 'חסימות', 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3'],
@@ -551,7 +551,7 @@
       (a.voucherCode ? '<span class="ad-tag pink">שובר ' + esc(a.voucherCode) + '</span>' : '') +
       (isNew(a) ? '<span class="ad-tag new">חדש</span>' : '') + (a.source === 'admin' ? '<span class="ad-tag">נקבע ידנית</span>' : '') +
       (a.arrivedAt && a.status === 'confirmed' ? '<span class="ad-tag green">' + ic('check') + 'אישרה הגעה</span>' : '') +
-      (a.reminderAt && a.status === 'confirmed' ? '<span class="ad-tag green">' + ic('check') + (a.reminderAuto ? 'תזכורת אוטומטית נשלחה' : 'תזכורת נשלחה') + '</span>' : '') +
+      (a.reminderAt && a.status === 'confirmed' ? '<span class="ad-tag green">' + ic('check') + 'תזכורת נשלחה</span>' : '') +
       (a.price ? '<span class="ad-tag">₪' + a.price + '</span>' : '');
     var B = function (op, label, cls, i) { return '<button class="ad-btn sm ' + (cls || 'ghost') + '" type="button" data-op="' + op + '" data-id="' + a.id + '">' + (i ? ic(i) : '') + label + '</button>'; };
     var prim = '', more = '';
@@ -638,11 +638,11 @@
       function draw() {
         var sent = list.filter(function (a) { return a.reminderAt; }).length;
         body.innerHTML = !list.length ? '<p class="ad-empty ad-empty-big">אין תורים מחר 🌿</p>' :
-          (S.settings && S.settings.autoRemind && S.settings.autoRemind.enabled ? '<p class="ad-hint">התזכורות האוטומטיות פועלות: בסביבות 17:00 הן יוצאות לבד, ומה שנשלח מסומן כאן.</p>' : '') + '<p class="ad-rem-progress"><b>נשלחו ' + sent + ' מתוך ' + list.length + '</b>' + (sent === list.length ? ' · הכול נשלח ✓' : '') + '</p>' +
+          '<p class="ad-rem-progress"><b>נשלחו ' + sent + ' מתוך ' + list.length + '</b>' + (sent === list.length ? ' · הכול נשלח ✓' : '') + '</p>' +
           '<div class="ad-rem-list">' + list.map(function (a) {
             return '<div class="ad-rem' + (a.reminderAt ? ' sent' : '') + '"><span class="tm">' + tm(a.startMin) + '</span><span class="who"><b>' + esc(a.name) + (a.arrivedAt ? ' <span class="ad-tag green">' + ic('check') + 'אישרה הגעה</span>' : '') + '</b><small>' + esc(a.serviceName) + ' · <span dir="ltr">' + phoneFmt(a.phone) + '</span></small></span>' +
               (a.reminderAt
-                ? '<span class="st">' + (a.reminderAuto ? '✓ נשלחה אוטומטית ' : '✓ נשלחה ') + sentTime(a.reminderAt) + '<button type="button" class="ad-link" data-unsent="' + a.id + '">ביטול סימון</button></span>'
+                ? '<span class="st">✓ נשלחה ' + sentTime(a.reminderAt) + '<button type="button" class="ad-link" data-unsent="' + a.id + '">ביטול סימון</button></span>'
                 : '<a class="ad-btn sm pink" target="_blank" rel="noopener noreferrer" data-send="' + a.id + '" href="' + esc(wa(a.phone, templates(a)[REMINDER_KEY])) + '">שליחה בוואטסאפ</a>') + '</div>';
           }).join('') + '</div><p class="ad-hint">כל לחיצה פותחת וואטסאפ עם התזכורת מוכנה (אפשר לערוך). לוחצים "שליחה" בוואטסאפ, חוזרים לכאן – והתור מסומן כ"נשלחה".</p>';
       }
@@ -896,19 +896,7 @@
   function hours() {
     loadSettings(true).then(function (r) {
       if (!r.ok) return failView(r, hours);
-      var c = JSON.parse(JSON.stringify(r.config)), A = r.autoRemind || {};
-      function autoCard() {
-        var st = !A.configured ? '<span class="ad-pill">עוד לא מחובר</span>' : A.enabled ? '<span class="ad-pill on">פועל</span>' : '<span class="ad-pill">כבוי</span>';
-        var L = A.last, last = L ? 'ריצה אחרונה: ' + sentTime(L.at) + ' · נשלחו ' + L.sent + ' מתוך ' + L.total + (L.already ? ' (' + L.already + ' כבר קיבלו תזכורת)' : '') + (L.failed && L.failed.length ? ' · לא נשלחו: ' + L.failed.map(function (x) { return x.name; }).join(', ') : '') : '';
-        return '<section class="ad-card" id="auto-rem"><div class="ad-card-h"><h2>תזכורות אוטומטיות בוואטסאפ</h2>' + st + '</div>' +
-          '<p class="ad-hint">כל יום בסביבות 17:00 נשלחת תזכורת לכל לקוחה שיש לה תור מחר, עם קישור לפרטים, להזזה או לביטול. לקוחה שכבר קיבלה תזכורת בלחיצה לא תקבל שוב.</p>' +
-          '<label class="ad-check ad-switch"><input type="checkbox" id="ar-on"' + (A.enabled ? ' checked' : '') + (A.configured ? '' : ' disabled') + '> שליחה אוטומטית כל יום</label>' +
-          '<p class="ad-hint" data-mt="12">ככה תיראה ההודעה:</p><p class="ad-share-text">' + esc(A.preview || '') + '</p>' +
-          (A.configured
-            ? '<div class="ad-row" data-mt="12"><div><label for="ar-phone">הודעת ניסיון למספר</label><input id="ar-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="05X-XXXXXXX"></div><button class="ad-btn ghost" type="button" id="ar-test">שליחת ניסיון</button><button class="ad-btn ghost" type="button" id="ar-now">לשלוח עכשיו את התזכורות של מחר</button></div>'
-            : '<p class="ad-tip">כדי להפעיל צריך לחבר את הוואטסאפ העסקי של דבי. עד אז אפשר להמשיך לשלוח תזכורות בלחיצה, מ"תזכורות למחר" ביומן.</p>') +
-          (last ? '<p class="ad-hint" data-mt="12">' + esc(last) + '</p>' : '') + '</section>';
-      }
+      var c = JSON.parse(JSON.stringify(r.config));
       function dirty(on) {
         S.dirty = on;
         var bar = document.getElementById('save-bar'); if (bar) bar.classList.toggle('on', on);
@@ -931,7 +919,7 @@
         '<h3>טקסטים בעמוד הזימון</h3><div><label for="t-address">כתובת</label><input id="t-address" maxlength="600" value="' + esc(c.texts.address) + '"></div>' +
         '<div data-mt="10"><label for="t-prep">לפני שמגיעים</label><textarea id="t-prep" maxlength="600">' + esc(c.texts.prep) + '</textarea></div>' +
         '<div data-mt="10"><label for="t-policy">מדיניות ביטול</label><textarea id="t-policy" maxlength="600">' + esc(c.texts.policy) + '</textarea></div></section>' +
-        autoCard() + '<div class="ad-save-bar" id="save-bar"><span>יש שינויים שלא נשמרו</span><button class="ad-btn pink" type="button" id="save-cfg">שמירת השינויים</button></div>');
+        '<div class="ad-save-bar" id="save-bar"><span>יש שינויים שלא נשמרו</span><button class="ad-btn pink" type="button" id="save-cfg">שמירת השינויים</button></div>');
       drawHours();
       function addTime(d) {
         var inp = main().querySelector('[data-in="' + d + '"]'), m = toMin(inp.value);
@@ -945,23 +933,6 @@
         var del = e.target.closest('[data-del]'), add = e.target.closest('[data-add]');
         if (del) { var p = del.dataset.del.split(':'); c.hours[+p[0]].splice(+p[1], 1); drawHours(); dirty(true); return; }
         if (add) return addTime(+add.dataset.add);
-        if (e.target.id === 'ar-test') {
-          var ph = document.getElementById('ar-phone').value;
-          if (!ph.replace(/\D/g, '')) { toast('הקלידי מספר טלפון'); return; }
-          e.target.disabled = true;
-          api('remindTest', { phone: ph }).then(function (x) { e.target.disabled = false; toast(x.ok ? 'נשלחה הודעת ניסיון ✓' : errMsg(x) + (x.detail ? ' (' + x.detail + ')' : '')); });
-          return;
-        }
-        if (e.target.id === 'ar-now') {
-          e.target.disabled = true;
-          api('remindNow', {}).then(function (x) {
-            e.target.disabled = false;
-            if (!x.ok) return toast(errMsg(x));
-            toast(!x.total ? 'אין תורים מחר' : 'נשלחו ' + x.sent + ' תזכורות' + (x.already ? ', ' + x.already + ' כבר קיבלו' : '') + (x.failed.length ? ', ' + x.failed.length + ' נכשלו' : ''));
-            S.settings = null; hours();
-          });
-          return;
-        }
         if (e.target.id === 'copy-sun') { for (var d = 1; d <= 4; d++) c.hours[d] = c.hours[0].slice(); drawHours(); dirty(true); toast('הועתק – אל תשכחי לשמור'); return; }
         if (e.target.id === 'save-cfg') {
           var v = function (id) { return document.getElementById(id).value; };
@@ -978,17 +949,7 @@
         }
       });
       main().addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset.in != null) { e.preventDefault(); addTime(+e.target.dataset.in); } });
-      main().addEventListener('input', function (e) { if (e.target.closest('#auto-rem')) return; if (e.target.dataset.in == null) dirty(true); });
-      main().addEventListener('change', function (e) {
-        if (e.target.id !== 'ar-on') return;
-        var on = e.target.checked; e.target.disabled = true;
-        api('autoRemind', { enabled: on }).then(function (x) {
-          e.target.disabled = false;
-          if (!x.ok) { e.target.checked = !on; return toast(errMsg(x)); }
-          A.enabled = on; S.settings = null; toast(on ? 'התזכורות האוטומטיות הופעלו ✓' : 'התזכורות האוטומטיות כובו');
-          var p = document.querySelector('#auto-rem .ad-pill'); if (p) { p.textContent = on ? 'פועל' : 'כבוי'; p.classList.toggle('on', on); }
-        });
-      });
+      main().addEventListener('input', function (e) { if (e.target.dataset.in == null) dirty(true); });
     });
   }
 
