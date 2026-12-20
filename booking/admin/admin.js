@@ -965,7 +965,7 @@
         '<button type="button" class="ad-svc-pic" aria-label="החלפת תמונה"><img src="' + esc(pic(s)) + '" alt="">' + ic('cam') + '</button>' +
         '<button type="button" class="ad-svc-ttl" aria-expanded="' + (open ? 'true' : 'false') + '"><b>' + esc(s.name) + '</b><span>' + esc(meta(s)) + '</span></button>' +
         '<span class="ad-svc-state" role="status"></span>' +
-        '<label class="ad-switch"><input type="checkbox" name="active"' + (s.active ? ' checked' : '') + '><i></i><span class="sr-only">פתוח לזימון</span></label>' +
+        '<label class="ad-tgl"><input type="checkbox" name="active"' + (s.active ? ' checked' : '') + '><i></i><span class="sr-only">פתוח לזימון</span></label>' +
         '<button type="button" class="ad-svc-open" aria-label="פרטי הטיפול">' + ic('chev') + '</button></div>' +
         '<form class="ad-svc-body" novalidate><div class="ad-row">' +
         '<div><label for="n-' + s.id + '">שם</label><input id="n-' + s.id + '" name="name" required maxlength="60" value="' + esc(s.name) + '"></div>' +
