@@ -4,6 +4,7 @@
 import { getStore } from '../lib/booking/store.js';
 import { arrivedAt, nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
 import { syncCalendar } from '../lib/booking/integrations.js';
+import { waConfigured, waProvider, sendReminder, runAutoReminders, reminderPreview } from '../lib/booking/whatsapp.js';
 import { send, fail, body, query, clientIp, apptLink, sameOrigin, adminConfigured, checkPassword, isAdmin, sessionCookie, clearCookie } from '../lib/booking/http.js';
 
 const okMin = (m) => Number.isInteger(m) && m >= 0 && m < 1440;
@@ -39,11 +40,13 @@ export default async function handler(req, res) {
         const from = isDate(input.from) ? input.from : now.date;
         const to = isDate(input.to) && input.to >= from ? input.to : addDays(from, 6);
         const [list, rem, arr] = await Promise.all([store.listAppointments(from, to), store.getReminders(), store.getMeta('arrivals')]);
-        return send(res, 200, { ok: true, today: now.date, nowMin: now.min, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token), reminderAt: rem[a.id]?.at || null, arrivedAt: arrivedAt(arr, a) })) });
+        return send(res, 200, { ok: true, today: now.date, nowMin: now.min, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token), reminderAt: rem[a.id]?.at || null, reminderAuto: !!rem[a.id]?.auto, arrivedAt: arrivedAt(arr, a) })) });
       }
       if (action === 'settings') {
-        const [config, services, blocks, extras] = await Promise.all([store.getConfig(), store.listServices(), store.listBlocks(now.date), store.listExtras(now.date)]);
-        return send(res, 200, { ok: true, today: now.date, config, services, blocks, extras });
+        const [config, services, blocks, extras, ar, arLast] = await Promise.all([store.getConfig(), store.listServices(), store.listBlocks(now.date), store.listExtras(now.date), store.getMeta('autoRemind'), store.getMeta('autoRemindLast')]);
+        const sample = { name: 'דנה כהן', serviceName: services[0]?.name || 'רפלקסולוגיה', date: addDays(now.date, 1), startMin: 600, token: 'sample' };
+        const autoRemind = { enabled: !!ar?.enabled, configured: waConfigured(), provider: waProvider(), last: arLast || null, preview: reminderPreview(sample, apptLink(req, 'sample')) };
+        return send(res, 200, { ok: true, today: now.date, config, services, blocks, extras, autoRemind });
       }
       if (action === 'news') {   // online bookings Debi has not seen yet (first time: the last 3 days)
         const seenAt = await store.getMeta('seenAt');
@@ -170,6 +173,22 @@ export default async function handler(req, res) {
         if (input.sent === false) delete map[a.id]; else map[a.id] = { at: new Date().toISOString(), date: a.date };
         await store.saveReminders(map);
         return send(res, 200, { ok: true, reminderAt: map[a.id]?.at || null });
+      }
+      case 'autoRemind': {   // switch the automatic WhatsApp reminders on/off
+        await store.saveMeta('autoRemind', { enabled: !!input.enabled, at: new Date().toISOString() });
+        return send(res, 200, { ok: true, enabled: !!input.enabled });
+      }
+      case 'remindNow': {    // send tomorrow's reminders now (also when the daily run is switched off)
+        if (!waConfigured()) return fail(res, 400, 'wa_not_configured');
+        return send(res, 200, await runAutoReminders(store, now, (a) => apptLink(req, a.token), { force: true }));
+      }
+      case 'remindTest': {   // one sample reminder to a number Debi types (usually her own)
+        if (!waConfigured()) return fail(res, 400, 'wa_not_configured');
+        const phone = normalizePhone(input.phone);
+        if (!phone) return fail(res, 400, 'fields');
+        const services = await store.listServices();
+        const r = await sendReminder({ name: 'דבי', phone, serviceName: services[0]?.name || 'רפלקסולוגיה', date: addDays(now.date, 1), startMin: 600, token: 'sample' }, apptLink(req, 'sample'));
+        return r.ok ? send(res, 200, { ok: true }) : fail(res, 502, 'wa_failed', { detail: r.error });
       }
       case 'arrival': {     // Debi marks "confirmed she's coming" by hand (e.g. the client answered on WhatsApp)
         const a = await store.getById(String(input.id || ''));

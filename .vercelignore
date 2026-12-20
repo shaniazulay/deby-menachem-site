@@ -3,3 +3,13 @@ design-src/
 scripts/
 node_modules/
 marketing/
+cloudflare/
+wrangler.toml
+tests/
+docs/
+supabase/
+CLAUDE.md
+studio.md
+README.md
+.cf-dist/
+.wrangler/
