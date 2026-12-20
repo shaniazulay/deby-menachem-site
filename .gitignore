@@ -8,3 +8,6 @@ Thumbs.db
 .data/
 .env
 .env.local
+.dev.vars
+.wrangler/
+.cf-dist/
