@@ -1,0 +1,41 @@
+{
+  "_note": "עסק בדוי להדגמה. כל הפרטים כאן לדוגמה בלבד.",
+  "server": {
+    "name": "סטודיו לילך",
+    "sign": "לילך",
+    "voucherPrefix": "GIFT",
+    "texts": {
+      "address": "רחוב הדוגמה 12, תל אביב (כתובת לדוגמה)",
+      "prep": "מומלץ להגיע בלי איפור, ולעדכן מראש על רגישויות או על תכשירים שבשימוש. כל השאר מחכה לך מוכן.",
+      "policy": "אפשר לבטל או להזיז את התור דרך הקישור האישי עד 24 שעות לפני הטיפול. בפחות מזה – רק מולי בוואטסאפ."
+    },
+    "services": [
+      { "id": "classic", "name": "טיפול פנים קלאסי", "durationMin": 60, "price": 280, "active": true, "sort": 1,
+        "blurb": "ניקוי עמוק, פילינג עדין, מסכה ועיסוי פנים. טיפול בסיס לעור נקי, רגוע וזוהר.",
+        "image": "svc-classic.svg", "note": "עור רגיש או אלרגיה לתכשיר מסוים? ספרי לי מראש ואתאים את החומרים." },
+      { "id": "acne", "name": "טיפול באקנה", "durationMin": 60, "price": 320, "active": true, "sort": 2,
+        "blurb": "ניקוי יסודי, הרגעת דלקת ואיזון שומניות, עם תוכנית טיפוח קצרה להמשך בבית.",
+        "image": "svc-acne.svg", "note": "נוטלת טיפול תרופתי לעור? חשוב לעדכן אותי לפני הטיפול." },
+      { "id": "glow", "name": "פילינג והבהרה", "durationMin": 90, "price": 390, "active": true, "sort": 3,
+        "blurb": "פילינג מקצועי וחידוש העור, לגוון אחיד, מרקם חלק ומראה רענן.",
+        "image": "svc-glow.svg", "note": "לא מתאים בהריון או מיד אחרי חשיפה ממושכת לשמש. אחרי הטיפול חשוב להקפיד על מסנן קרינה." },
+      { "id": "brows", "name": "עיצוב גבות", "durationMin": 30, "price": 90, "active": true, "sort": 4,
+        "blurb": "התאמת צורת הגבה למבנה הפנים ועיצוב מדויק, בפינצטה או בשעווה.",
+        "image": "svc-brows.svg", "note": "" }
+    ]
+  },
+  "client": {
+    "name": "סטודיו לילך", "sign": "לילך", "wa": "972544217285", "voucherPrefix": "GIFT",
+    "logo": "brand/logo.svg", "fallbackImage": "svc-classic.svg",
+    "shareTag": "קוסמטיקה וטיפוח פנים", "shareLine": "טיפולי פנים  •  אקנה  •  פילינג והבהרה  •  עיצוב גבות", "shareSide": "קוסמטיקה וטיפוח · תל אביב",
+    "sharePhoto": "brand/share-photo.svg", "sharePhoto3": "brand/share-photo.svg", "badge": "brand/stamp.svg", "badge2": "brand/stamp.svg",
+    "colors": { "sage": "#5f4b66", "sageD": "#4d3b54", "pink": "#c98a7d", "pinkD": "#a9685c", "cream": "#f9f5f2", "tint": "#efeaf1", "rose": "#f8ebe7", "line": "#e6e0e3" }
+  },
+  "html": {
+    "name": "סטודיו לילך", "city": "תל אביב", "phoneDisplay": "054-421-7285",
+    "description": "קביעת תור אונליין בסטודיו לילך – טיפולי פנים, טיפול באקנה, פילינג והבהרה ועיצוב גבות. בוחרות טיפול, יום ושעה, בלי הרשמה.",
+    "logoAlt": "סטודיו לילך – קוסמטיקה וטיפוח פנים", "asideTitle": "זמן לעצמך,<br>במועד שנוח לך."
+  },
+  "palette": { "#6b7a69": "#5f4b66", "#5e6e5c": "#4d3b54", "#c9979b": "#c98a7d", "#b5838a": "#a9685c", "#f8f5f0": "#f9f5f2", "#eef1ec": "#efeaf1", "#f4eaea": "#f8ebe7", "#e4e1db": "#e6e0e3" },
+  "assets": ["c-chat.svg", "c-chevron.svg", "c-clock.svg", "c-phone.svg", "c-pin.svg", "icon-arrow.svg", "icon-whatsapp.svg"]
+}

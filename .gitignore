@@ -11,3 +11,4 @@ Thumbs.db
 .dev.vars
 .wrangler/
 .cf-dist/
+cloudflare/brand.generated.json

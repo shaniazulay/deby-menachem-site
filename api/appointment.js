@@ -2,7 +2,7 @@
 // GET  /api/appointment?id=<token>[&format=ics]
 // POST /api/appointment { id, action: 'cancel' | 'move' | 'arrive', date?, startMin? }
 import { getStore } from '../lib/booking/store.js';
-import { nowIL, publicAppointment, canSelfChange, ilToUtc, arrivedAt, addDays } from '../lib/booking/core.js';
+import { nowIL, publicAppointment, canSelfChange, ilToUtc, arrivedAt, addDays, BRAND } from '../lib/booking/core.js';
 import { slotIsFree } from '../lib/booking/service.js';
 import { syncCalendar, notifyDebi } from '../lib/booking/integrations.js';
 import { send, fail, body, query, apptLink, sameOrigin } from '../lib/booking/http.js';
@@ -13,7 +13,7 @@ const ics = (a, link, address) => {
   const t = (x) => String(x).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Debi Menachem//Booking//HE', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${a.id}@debi-booking`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s)}`, `DTEND:${f(e)}`,
-    `SUMMARY:${t(`${a.serviceName} אצל דבי מנחם`)}`, `LOCATION:${t(address)}`, `DESCRIPTION:${t(`פרטי התור ושינוי מועד:\n${link}`)}`,
+    `SUMMARY:${t(`${a.serviceName} אצל ${BRAND.name}`)}`, `LOCATION:${t(address)}`, `DESCRIPTION:${t(`פרטי התור ושינוי מועד:\n${link}`)}`,
     'BEGIN:VALARM', 'TRIGGER:-PT3H', 'ACTION:DISPLAY', 'DESCRIPTION:תזכורת לטיפול', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 };

@@ -4,7 +4,12 @@
 (function () {
   'use strict';
 
-  var WA = '972584502900';
+  /* brand:start — the business identity. The Cloudflare build replaces this block for another business (scripts/build-cf.mjs). */
+  var BR = { name: 'דבי מנחם', sign: 'דבי', wa: '972584502900', voucherPrefix: 'DEBI', logo: 'img/logo.webp', fallbackImage: 'svc-reflex.webp',
+    shareTag: 'רפלקסולוגיה ועיסוי משולב לנשים', shareLine: 'רפלקסולוגיה  •  עיסוי משולב  •  אבנים חמות  •  כוסות רוח', shareSide: 'לנשים בלבד · מגדל העמק',
+    sharePhoto: 'img/hero.webp', sharePhoto3: 'img/svc-stones.webp', badge: 'badge-hero-full.svg', badge2: 'badge-services.svg', colors: {} };
+  /* brand:end */
+  var WA = BR.wa;
   var BASE = document.body.dataset.base || '../';
   var MODE = document.body.dataset.mode;
   var HE_DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
@@ -120,7 +125,7 @@
   function renderServices() {
     var cards = S.services.map(function (s) {
       return '<li><button class="bk-svc" type="button" data-svc="' + esc(s.id) + '">' +
-        '<span class="ph"><img src="' + BASE + 'assets/img/' + esc(s.image || 'svc-reflex.webp') + '" alt="" loading="lazy"></span>' +
+        '<span class="ph"><img src="' + BASE + 'assets/img/' + esc(s.image || BR.fallbackImage) + '" alt="" loading="lazy"></span>' +
         '<span class="txt"><span class="nm">' + esc(s.name) + '</span><span class="meta"><span>' + durHe(s.durationMin) + '</span><i></i><span>' +
         (s.price != null ? '₪' + s.price : 'בתיאום') + '</span></span><span class="blurb">' + esc(s.blurb || '') + '</span></span>' +
         '<span class="go" aria-hidden="true"><img src="' + BASE + 'assets/icon-arrow.svg" alt=""></span></button></li>';
@@ -206,7 +211,7 @@
       '<div class="bk-field"><label for="f-phone">טלפון נייד</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required placeholder="050-1234567" value="' + esc(S.phone) + '" aria-describedby="e-phone"><span class="err" id="e-phone" role="alert"></span></div>' +
       '<div class="bk-hp" aria-hidden="true"><label for="f-web">אתר</label><input id="f-web" name="website" tabindex="-1" autocomplete="off"></div>' +
       '<button class="bk-voucher-toggle" type="button" aria-expanded="' + S.voucherOpen + '" aria-controls="v-box">יש לי שובר מתנה</button>' +
-      '<div class="bk-field" id="v-box"' + (S.voucherOpen ? '' : ' hidden') + '><label for="f-voucher">קוד השובר</label><input id="f-voucher" name="voucher" autocomplete="off" maxlength="14" placeholder="DEBI-XXXXXX" dir="ltr" value="' + esc(S.voucher) + '" aria-describedby="e-voucher"><span class="err" id="e-voucher" role="alert"></span></div>' +
+      '<div class="bk-field" id="v-box"' + (S.voucherOpen ? '' : ' hidden') + '><label for="f-voucher">קוד השובר</label><input id="f-voucher" name="voucher" autocomplete="off" maxlength="14" placeholder="' + BR.voucherPrefix + '-XXXXXX" dir="ltr" value="' + esc(S.voucher) + '" aria-describedby="e-voucher"><span class="err" id="e-voucher" role="alert"></span></div>' +
       '<p class="bk-terms"><b>מדיניות ביטול:</b> ' + esc(S.texts.policy || '') + '<br>בקביעת התור את מאשרת את התנאים.</p>' +
       '<div class="bk-error-box" id="bk-form-err" hidden></div>' +
       '<p class="bk-privacy">השם והטלפון נשמרים רק לניהול התור שלך אצלי, ולא מועברים לאף אחד. אפשר לבקש למחוק אותם בכל רגע. <a href="' + BASE + 'privacy/">למדיניות הפרטיות</a></p>' +
@@ -244,7 +249,7 @@
         if (r.ok) { S.appt = r.appointment; S.token = r.appointment.token; S.link = r.link; S.texts = r.texts || S.texts; go(4); return; }
         if (r.error === 'fields' && r.fields) { Object.keys(r.fields).forEach(function (k) { fieldErr(k, r.fields[k]); }); syncChrome(); return; }
         if (r.error === 'taken') { delete S.months[S.service.id + '|' + S.date.slice(0, 7)]; S.start = null; go(2); flash(ERR.taken); return; }
-        var box = $('#bk-form-err'); box.innerHTML = esc(ERR[r.error] || ERR.server) + ' <a href="' + waLink('היי דבי, ניסיתי לקבוע תור באתר ולא הצלחתי') + '" target="_blank" rel="noopener noreferrer">לוואטסאפ</a>';
+        var box = $('#bk-form-err'); box.innerHTML = esc(ERR[r.error] || ERR.server) + ' <a href="' + waLink('היי ' + BR.sign + ', ניסיתי לקבוע תור באתר ולא הצלחתי') + '" target="_blank" rel="noopener noreferrer">לוואטסאפ</a>';
         box.hidden = false; syncChrome();
       });
   }
@@ -259,14 +264,14 @@
     var p = dParts(a.date), s = new Date(Date.UTC(p.y, p.m - 1, p.d, 0, a.startMin)), e = new Date(s.getTime() + a.durationMin * 60000);
     var f = function (d) { return d.toISOString().slice(0, 19).replace(/[-:]/g, ''); };
     return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
-      action: 'TEMPLATE', text: a.serviceName + ' אצל דבי מנחם', dates: f(s) + '/' + f(e), ctz: 'Asia/Jerusalem',
+      action: 'TEMPLATE', text: a.serviceName + ' אצל ' + BR.name, dates: f(s) + '/' + f(e), ctz: 'Asia/Jerusalem',
       location: S.texts.address || '', details: 'פרטי התור ושינוי מועד:\n' + S.link
     });
   }
 
   function renderDone() {
     var a = S.appt, cancelled = a.status === 'cancelled', fresh = MODE === 'book';
-    var waText = 'התור שלי אצל דבי מנחם: ' + a.serviceName + ', ' + dateHe(a.date) + ' בשעה ' + tm(a.startMin) + '\n' + S.link;
+    var waText = 'התור שלי אצל ' + BR.name + ': ' + a.serviceName + ', ' + dateHe(a.date) + ' בשעה ' + tm(a.startMin) + '\n' + S.link;
     var title = cancelled ? 'התור <em>בוטל</em>' : fresh ? 'התור נקבע, <em>נתראה!</em>' : a.past ? 'התור <em>הזה עבר</em>' : 'התור <em>שלך</em>';
     var statusTag = cancelled ? '<span class="t-status cancelled">בוטל</span>' : a.status === 'no_show' ? '' : a.arrived && !a.past ? '<span class="t-status">אישרת הגעה ✓</span>' : '<span class="t-status">מאושר</span>';
     var html = '<section class="bk-step">' +
@@ -295,7 +300,7 @@
           html += '<button class="bk-act" type="button" data-move>הזזת התור</button><button class="bk-act danger" type="button" data-cancel>ביטול התור</button>';
         } else {
           html += '<p class="bk-terms full">' + esc(ERR.window) + '</p>' +
-            '<a class="bk-act wa wide" href="' + waLink('היי דבי, לגבי התור שלי ב' + dateHe(a.date) + ' בשעה ' + tm(a.startMin)) + '" target="_blank" rel="noopener noreferrer"><i class="ic"><img src="' + BASE + 'assets/icon-whatsapp.svg" alt=""></i>לכתוב לדבי</a>';
+            '<a class="bk-act wa wide" href="' + waLink('היי ' + BR.sign + ', לגבי התור שלי ב' + dateHe(a.date) + ' בשעה ' + tm(a.startMin)) + '" target="_blank" rel="noopener noreferrer"><i class="ic"><img src="' + BASE + 'assets/icon-whatsapp.svg" alt=""></i>לכתוב ל' + BR.sign + '</a>';
         }
       }
       html += '</div>';

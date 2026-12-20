@@ -10,6 +10,10 @@ preview_urls = false
 [build]
 command = "node scripts/build-cf.mjs"
 
+# Which business this Worker is: a folder under brands/. Remove the line to build Debi's own site.
+[vars]
+BRAND = "demo"
+
 [assets]
 directory = ".cf-dist"
 binding = "ASSETS"

@@ -1,6 +1,12 @@
 /* דבי מנחם – admin (upcoming list, week view, manual bookings, blocks, hours, treatments, vouchers, income report, sharing free slots). Mobile first. */
 (function () {
   'use strict';
+  /* brand:start — the business identity. The Cloudflare build replaces this block for another business (scripts/build-cf.mjs). */
+  var BR = { name: 'דבי מנחם', sign: 'דבי', wa: '972584502900', voucherPrefix: 'DEBI', logo: 'img/logo.webp', fallbackImage: 'svc-reflex.webp',
+    shareTag: 'רפלקסולוגיה ועיסוי משולב לנשים', shareLine: 'רפלקסולוגיה  •  עיסוי משולב  •  אבנים חמות  •  כוסות רוח', shareSide: 'לנשים בלבד · מגדל העמק',
+    sharePhoto: 'img/hero.webp', sharePhoto3: 'img/svc-stones.webp', badge: 'badge-hero-full.svg', badge2: 'badge-services.svg', colors: {} };
+  /* brand:end */
+  var LOGO = '../../assets/' + BR.logo;
   var app = document.getElementById('ad-app');
   var DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
   var MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
@@ -117,7 +123,7 @@
 
   /* ---------- login ---------- */
   function login() {
-    app.innerHTML = '<div class="ad-login"><img src="../../assets/img/logo.webp" alt="דבי מנחם"><p class="ad-over">אזור אישי</p><h1>ניהול תורים</h1>' +
+    app.innerHTML = '<div class="ad-login"><img src="' + LOGO + '" alt="' + BR.name + '"><p class="ad-over">אזור אישי</p><h1>ניהול תורים</h1>' +
       '<form id="lf"><div><label for="pw">סיסמה</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>' +
       '<p class="ad-msg" role="alert"></p><button class="ad-btn pink">כניסה</button></form></div>';
     var f = document.getElementById('lf');
@@ -136,13 +142,13 @@
   /* ---------- shell ---------- */
   function shell() {
     app.innerHTML = '<a class="skip" href="#ad-main">דילוג לתוכן</a><div class="ad-shell"><aside class="ad-side">' +
-      '<a href="../../" class="ad-brand"><img src="../../assets/img/logo.webp" alt="דבי מנחם – לאתר"></a><p class="ad-side-h">ניהול</p>' +
+      '<a href="../../" class="ad-brand"><img src="' + LOGO + '" alt="' + BR.name + ' – לאתר"></a><p class="ad-side-h">ניהול</p>' +
       '<nav class="ad-tabs" aria-label="אזורי הניהול">' + TABS.map(function (t) {
         return '<button type="button" aria-label="' + t[1] + '" data-tab="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + t[3] + '"/></svg>' +
           '<span class="lb">' + t[1] + '</span><span class="lb-s" aria-hidden="true">' + t[2] + '</span><span class="tb"></span></button>';
       }).join('') + '</nav><div class="ad-side-foot"><a class="ad-navlink" href="../" target="_blank" rel="noopener">' + ic('ext') + 'עמוד הזימון</a>' +
       '<button class="ad-navlink" type="button" data-logout>' + ic('out') + 'יציאה</button></div></aside>' +
-      '<div class="ad-body"><header class="ad-top"><a href="../../" class="ad-logo"><img src="../../assets/img/logo.webp" alt="דבי מנחם – לאתר"></a>' +
+      '<div class="ad-body"><header class="ad-top"><a href="../../" class="ad-logo"><img src="' + LOGO + '" alt="' + BR.name + ' – לאתר"></a>' +
       '<a class="ad-icon-btn" href="../" target="_blank" rel="noopener" aria-label="עמוד הזימון (בחלון חדש)">' + ic('ext') + '</a>' +
       '<button class="ad-icon-btn" type="button" data-logout aria-label="יציאה">' + ic('out') + '</button></header>' +
       '<div class="ad-ph" id="ad-ph"></div><main class="ad-main" id="ad-main" tabindex="-1"></main></div></div>';
@@ -185,7 +191,7 @@
     if (S.tab === 'cal') {
       var L = (S.tdy || []).filter(function (a) { return !isPast(a); }), all = (S.tdy || []).length, nx = L[0];
       var sub = !S.tdy ? '' : !all ? 'אין תורים היום' : (all === 1 ? 'תור אחד היום' : all + ' תורים היום') + (!nx ? ' · כולם מאחורייך' : nx.startMin <= S.nowMin ? ' · עכשיו: ' + first(nx.name) + ', עד ' + tm(nx.startMin + nx.durationMin) : ' · הבא ב-' + tm(nx.startMin) + ' עם ' + first(nx.name));
-      ph.innerHTML = '<p class="ad-over">' + esc(dateHe(td)) + '</p><h1>' + greeting() + ', דבי</h1>' + (sub ? '<p class="ad-sub">' + esc(sub) + '</p>' : '');
+      ph.innerHTML = '<p class="ad-over">' + esc(dateHe(td)) + '</p><h1>' + greeting() + ', ' + BR.sign + '</h1>' + (sub ? '<p class="ad-sub">' + esc(sub) + '</p>' : '');
     } else {
       var t = TABS.filter(function (x) { return x[0] === S.tab; })[0];
       ph.innerHTML = '<p class="ad-over">ניהול</p><h1>' + t[1] + '</h1><p class="ad-sub">' + SUBS[S.tab] + '</p>';
@@ -584,11 +590,11 @@
     var when = dateHe(a.date) + ' בשעה ' + tm(a.startMin);
     var addr = S.settings ? S.settings.config.texts.address : '', prep = S.settings ? S.settings.config.texts.prep : '';
     if (a.status !== 'confirmed') return {
-      'הודעה על ביטול': 'היי ' + first(a.name) + ', התור שלך ל' + a.serviceName + ' ב' + when + ' בוטל.\nאם תרצי לקבוע מועד אחר – אשמח 🌿\nדבי',
+      'הודעה על ביטול': 'היי ' + first(a.name) + ', התור שלך ל' + a.serviceName + ' ב' + when + ' בוטל.\nאם תרצי לקבוע מועד אחר – אשמח 🌿\n' + BR.sign + '',
       'הודעה חופשית': ''
     };
     return {
-      'אישור תור': 'היי ' + first(a.name) + ' 🌿\nהתור שלך נקבע: ' + a.serviceName + ', ' + when + '.\n📍 ' + addr +(prep ? '\n\n✨ לפני שמגיעים: ' + prep + '\n' : '') + '\nכל הפרטים, והאפשרות להזיז או לבטל:\n' + a.link + '\nמחכה לך, דבי',
+      'אישור תור': 'היי ' + first(a.name) + ' 🌿\nהתור שלך נקבע: ' + a.serviceName + ', ' + when + '.\n📍 ' + addr +(prep ? '\n\n✨ לפני שמגיעים: ' + prep + '\n' : '') + '\nכל הפרטים, והאפשרות להזיז או לבטל:\n' + a.link + '\nמחכה לך, ' + BR.sign + '',
       [REMINDER_KEY]: 'היי ' + first(a.name) + ', רק מזכירה שמחר ב-' + tm(a.startMin) + ' יש לך ' + a.serviceName + ' אצלי 🌿\n📍 ' + addr + '\nלאישור הגעה, או אם משהו השתנה – כאן: ' + a.link,
       'שינוי מועד': 'היי ' + first(a.name) + ', עדכנתי את התור שלך ל' + when + '.\nהפרטים כאן: ' + a.link,
       'הודעה חופשית': ''
@@ -777,7 +783,7 @@
         '<div><label for="na-t">שעה</label><input id="na-t" name="time" type="time" step="300" required value="' + (pre.time || '') + '"></div></div><div class="ad-slots"></div>' +
         '<div><label for="na-n">שם מלא</label><input id="na-n" name="name" required maxlength="60" autocomplete="off"></div>' +
         '<div><label for="na-p">טלפון נייד</label><input id="na-p" name="phone" type="tel" required dir="ltr" placeholder="050-1234567" pattern="[0-9\\s\\-+]{9,15}"></div>' +
-        '<details class="ad-opt"><summary>שובר או הערה (לא חובה)</summary><div><label for="na-v">קוד שובר</label><input id="na-v" name="voucher" dir="ltr" placeholder="DEBI-XXXXXX"></div>' +
+        '<details class="ad-opt"><summary>שובר או הערה (לא חובה)</summary><div><label for="na-v">קוד שובר</label><input id="na-v" name="voucher" dir="ltr" placeholder="' + BR.voucherPrefix + '-XXXXXX"></div>' +
         '<div><label for="na-o">הערה</label><input id="na-o" name="note" maxlength="300"></div></details>', function (f) {
         return api('create', { serviceId: f.svc.value, date: f.date.value, startMin: toMin(f.time.value), name: f.name.value, phone: f.phone.value, voucher: f.voucher.value, note: f.note.value })
           .then(function (r) {
@@ -906,7 +912,7 @@
           '<p class="ad-hint" data-mt="12">ככה תיראה ההודעה:</p><p class="ad-share-text">' + esc(A.preview || '') + '</p>' +
           (A.configured
             ? '<div class="ad-row" data-mt="12"><div><label for="ar-phone">הודעת ניסיון למספר</label><input id="ar-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="05X-XXXXXXX"></div><button class="ad-btn ghost" type="button" id="ar-test">שליחת ניסיון</button><button class="ad-btn ghost" type="button" id="ar-now">לשלוח עכשיו את התזכורות של מחר</button></div>'
-            : '<p class="ad-tip">כדי להפעיל צריך לחבר את הוואטסאפ העסקי של דבי. עד אז אפשר להמשיך לשלוח תזכורות בלחיצה, מ"תזכורות למחר" ביומן.</p>') +
+            : '<p class="ad-tip">כדי להפעיל צריך לחבר את הוואטסאפ העסקי של ' + BR.sign + '. עד אז אפשר להמשיך לשלוח תזכורות בלחיצה, מ"תזכורות למחר" ביומן.</p>') +
           (last ? '<p class="ad-hint" data-mt="12">' + esc(last) + '</p>' : '') + '</section>';
       }
       function dirty(on) {
@@ -1075,7 +1081,7 @@
   }
   function voucherText(code) {
     var v = (S.vouchers || []).filter(function (x) { return x.code === code; })[0] || {};
-    return 'שובר מתנה' + (v.serviceId && S.vnames[v.serviceId] ? ' ל' + S.vnames[v.serviceId] : ' לטיפול') + ' אצל דבי מנחם 🌿' + (v.recipient ? '\nעבור: ' + v.recipient : '') +
+    return 'שובר מתנה' + (v.serviceId && S.vnames[v.serviceId] ? ' ל' + S.vnames[v.serviceId] : ' לטיפול') + ' אצל ' + BR.name + ' 🌿' + (v.recipient ? '\nעבור: ' + v.recipient : '') +
       '\nקוד: ' + code + (v.expiresOn ? '\nבתוקף עד ' + dFull(v.expiresOn) : '') + '\nלקביעת התור: ' + location.origin + '/booking/ – בשלב הפרטים לוחצים "יש לי שובר מתנה".';
   }
   function copy(text, ok) { navigator.clipboard.writeText(text).then(function () { toast(ok); }, function () { toast('לא הצלחתי להעתיק'); }); }
@@ -1105,7 +1111,7 @@
       S.news.forEach(function (a) { S.newIds[a.id] = true; });
       var n = S.news.length, tab = app.querySelector('[data-tab="cal"]');
       if (tab) tab.querySelector('.tb').innerHTML = n ? '<span class="ad-badge">' + n + '</span>' : '';
-      document.title = (n ? '(' + n + ') ' : '') + 'ניהול תורים · דבי מנחם';
+      document.title = (n ? '(' + n + ') ' : '') + 'ניהול תורים · ' + BR.name + '';
       var fresh = S.news.filter(function (a) { return !old[a.id]; });
       if (before >= 0 && fresh.length && !silent) {
         var a = fresh[0];
@@ -1132,7 +1138,7 @@
       if (!r.ok) return toast(errMsg(r));
       S.news = []; S.newIds = {};
       var tab = app.querySelector('[data-tab="cal"] .tb'); if (tab) tab.innerHTML = '';
-      document.title = 'ניהול תורים · דבי מנחם';
+      document.title = 'ניהול תורים · ' + BR.name + '';
       if (S.tab === 'cal' && main()) drawCal();
     });
   }
@@ -1171,7 +1177,7 @@
     var lines = days.map(function (d) { return '▫️ ' + 'יום ' + DAYS[dow(d.date)] + ' ' + dShort(d.date) + ' – ' + d.times.map(tm).join(', '); });
     var one = days.reduce(function (n, d) { return n + d.times.length; }, 0) === 1;
     return (rg.kind === 'day' ? (one ? 'התפנה תור ב' : 'יש תורים פנויים ב') + dateHe(rg.from) : (one ? 'נשאר תור אחד פנוי' : 'נשארו כמה תורים פנויים') + ' ' + (rg.kind === 'nextweek' ? 'בשבוע הבא' : rg.kind === 'next7' ? 'בימים הקרובים' : 'השבוע')) + ' 🌿\n' +
-      (svc ? svc.name + ' · ' + svc.durationMin + ' דקות\n' : '') + '\n' + lines.join('\n') + '\n\nלקביעת תור בקליק:\n' + bookingUrl(svc && svc.id) + '\nדבי מנחם · רפלקסולוגיה ועיסוי משולב לנשים';
+      (svc ? svc.name + ' · ' + svc.durationMin + ' דקות\n' : '') + '\n' + lines.join('\n') + '\n\nלקביעת תור בקליק:\n' + bookingUrl(svc && svc.id) + '\n' + BR.name + ' · ' + BR.shareTag;
   }
   function loadImg(src) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; }); }
   function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -1183,8 +1189,9 @@
     var W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     var c = cv.getContext('2d'), A = '../../assets/';
     var K = { sage: '#6b7a69', sageD: '#5e6e5c', pink: '#c9979b', pinkD: '#9b5f64', ink: '#1e1e1e', gray: '#5a5a58', cream: '#f8f5f0', tint: '#eef1ec', rose: '#f4eaea', line: '#e4e1db', off: '#c3c0ba' };
-    var need = [document.fonts.load('120px Bellefair'), document.fonts.load('700 44px Assistant'), document.fonts.load('600 40px Assistant'), document.fonts.load('400 40px Assistant'), loadImg(A + 'img/logo.webp'),
-      loadImg(A + (design === 1 ? 'img/hero.webp' : design === 3 ? 'img/svc-stones.webp' : 'lotus-small.svg')), loadImg(A + (design === 2 ? 'badge-services.svg' : 'badge-hero-full.svg'))];
+    Object.keys(BR.colors || {}).forEach(function (k) { K[k] = BR.colors[k]; });
+    var need = [document.fonts.load('120px Bellefair'), document.fonts.load('700 44px Assistant'), document.fonts.load('600 40px Assistant'), document.fonts.load('400 40px Assistant'), loadImg(A + BR.logo),
+      loadImg(A + (design === 1 ? BR.sharePhoto : design === 3 ? BR.sharePhoto3 : 'lotus-small.svg')), loadImg(A + (design === 2 ? BR.badge2 : BR.badge))];
     return Promise.all(need).then(function (res) {
       var logo = res[4], pic = res[5], badge = res[6];
       var total = days.reduce(function (n, d) { return n + d.times.length; }, 0);
@@ -1243,7 +1250,7 @@
         var g = c.createLinearGradient(0, 0, 0, PH * .34); g.addColorStop(0, 'rgba(30,30,30,.28)'); g.addColorStop(1, 'rgba(30,30,30,0)'); c.fillStyle = g; c.fillRect(0, 0, W, PH);
         c.fillStyle = K.sage; c.beginPath(); c.moveTo(0, 0); c.lineTo(158, 0); c.bezierCurveTo(218, 115, 238, 206, 188, 330); c.bezierCurveTo(138, 454, 108, 561, 168, PH); c.lineTo(0, PH); c.closePath(); c.fill();
         c.strokeStyle = K.cream; c.lineWidth = 4; c.beginPath(); c.moveTo(158, 0); c.bezierCurveTo(218, 115, 238, 206, 188, 330); c.bezierCurveTo(138, 454, 108, 561, 168, PH); c.stroke();
-        c.save(); c.translate(86, 300); c.rotate(-Math.PI / 2); sp('9px'); txt('לנשים בלבד · מגדל העמק', 0, 0, '600 28px Assistant', K.tint, 'center'); sp('0px'); c.restore();
+        c.save(); c.translate(86, 300); c.rotate(-Math.PI / 2); sp('9px'); txt(BR.shareSide, 0, 0, '600 28px Assistant', K.tint, 'center'); sp('0px'); c.restore();
         c.fillStyle = K.cream; c.beginPath(); c.moveTo(0, 628); c.bezierCurveTo(180, 584, 330, 578, 520, 614); c.bezierCurveTo(710, 650, 880, 652, W, 602); c.lineTo(W, PH + 12); c.lineTo(0, PH + 12); c.closePath(); c.fill();
         if (logo) { var lw = 250, lh = lw * logo.height / logo.width; c.fillStyle = K.cream; roundRect(c, W - 64 - lw - 80, 56, lw + 80, lh + 44, (lh + 44) / 2); c.fill(); c.drawImage(logo, W - 64 - lw - 40, 78, lw, lh); }
         if (badge) { c.save(); c.shadowColor = 'rgba(30,30,30,.2)'; c.shadowBlur = 30; c.shadowOffsetY = 16; c.drawImage(badge, 96, 470, 270, 270); c.restore(); }
@@ -1269,7 +1276,7 @@
         moreDays(days.length - MAXD, W / 2, y + 40, K.gray);
         c.fillStyle = K.sage; roundRect(c, 80, 1646, 920, 124, 62); c.fill();
         txt('לקביעת תור – הקישור כאן', 946, 1724, '700 46px Assistant', '#fff'); arrowDot(142, 1708, 48);
-        sp('1px'); txt('רפלקסולוגיה ועיסוי משולב לנשים', W / 2, 1846, '400 32px Assistant', K.gray, 'center'); sp('0px');
+        sp('1px'); txt(BR.shareTag, W / 2, 1846, '400 32px Assistant', K.gray, 'center'); sp('0px');
       }
 
       /* 2 · sage all over, the times on a cream ticket with big day numbers and a tear-off strip */
@@ -1306,7 +1313,7 @@
         moreDays(days.length - MAXD, W / 2, top + th + 58, K.tint);
         if (badge) { c.save(); c.translate(152, 560); c.rotate(-12 * Math.PI / 180); c.shadowColor = 'rgba(20,30,20,.35)'; c.shadowBlur = 26; c.shadowOffsetY = 14; c.drawImage(badge, -108, -108, 216, 216); c.restore(); }
         if (pic) { c.globalAlpha = .7; c.drawImage(tinted(pic, '#ffffff', 64), (W - 64) / 2, 1708); c.globalAlpha = 1; }
-        sp('2.5px'); txt('רפלקסולוגיה  •  עיסוי משולב  •  אבנים חמות  •  כוסות רוח', W / 2, 1832, '600 32px Assistant', K.tint, 'center'); sp('0px');
+        sp('2.5px'); txt(BR.shareLine, W / 2, 1832, '600 32px Assistant', K.tint, 'center'); sp('0px');
       }
 
       /* 3 · magazine: a huge pink numeral, a photo in an arch, a dotted timeline, a sage wave at the bottom */
@@ -1342,7 +1349,7 @@
         c.fillStyle = K.sage; c.beginPath(); c.moveTo(0, 1558); c.bezierCurveTo(200, 1508, 340, 1506, 540, 1544); c.bezierCurveTo(740, 1582, 880, 1578, W, 1528); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
         c.font = '700 50px Assistant'; var cta = 'לקביעת תור – הקישור כאן', tw = c.measureText(cta).width, r0 = (W + tw + 28 + 96) / 2;
         txt(cta, r0, 1740, '700 50px Assistant', '#fff'); arrowDot(r0 - tw - 28 - 48, 1722, 48);
-        sp('2.5px'); txt('רפלקסולוגיה  •  עיסוי משולב  •  אבנים חמות  •  כוסות רוח', W / 2, 1856, '600 30px Assistant', K.tint, 'center'); sp('0px');
+        sp('2.5px'); txt(BR.shareLine, W / 2, 1856, '600 30px Assistant', K.tint, 'center'); sp('0px');
       }
     });
   }

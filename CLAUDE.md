@@ -83,6 +83,8 @@
 - המטרה: לארח לקוחות חדשים של המשתמשת (מערכת התורים כמוצר) בלי עלות חודשית לכל לקוח. האתר של דבי נשאר על Vercel + Supabase.
 - אותה מערכת על Cloudflare Workers + D1: `cloudflare/worker.js` (מתאם שמריץ את `api/*.js` כמו שהן), `cloudflare/schema.sql`, `cloudflare/_headers`, `wrangler.toml`, `scripts/build-cf.mjs` (רשימה סגורה של קבצים ציבוריים), וחיבור `d1Store` ב-`lib/booking/store.js`. Worker אחד ובסיס נתונים אחד לכל לקוח.
 - בדיקה מקומית: `npm run cf:dev` (פורט 8787) ו-`node scripts/cf-smoke.mjs`. בדיקה מול כתובת חיה: `node scripts/cf-live-check.mjs <כתובת>`. פירוט, שלבי הקמה ללקוח ומה לא נבדק: `docs/booking/cloudflare.md`.
+- ענף `cloudflare` נדחף ל-GitHub ומוזג ל-main ב-20/12/2026 לבקשת המשתמשת (כולל התזכורות האוטומטיות בוואטסאפ, שכבויות עד שיוגדרו משתני WA_*). `.vercelignore` מונע מ-Vercel להגיש את `cloudflare/`, `docs/`, `tests/`, `supabase/`, `brands/` ו-CLAUDE.md. האתר החי של דבי נבדק אחרי המיזוג.
+- מותג לכל לקוח (20/12/2026, בענף `cloudflare`, עוד לא ב-main): `brands/<שם>/` עם brand.json ו-public/, נבחר ב-`BRAND` ב-wrangler.toml. ברירת המחדל בקוד נשארה דבי. עותק ההדגמה `brands/demo` הוא "סטודיו לילך", קוסמטיקאית בדויה, בצבעי סגול-שזיף ואלמוג, עם לוגו ואיורים ב-SVG שצוירו בקוד. נבדק מקומית בלבד; ההעלאה לכתובת הניסיון מחכה לפקודה של המשתמשת. פירוט ב-docs/booking/cloudflare.md.
 - פתוח: לבדוק את תנאי המסלול החינמי של Cloudflare לשימוש מסחרי; להחליף את המותג של דבי בעותק הדגמה כללי או בלקוח ראשון; להסיר את ה-noindex כשעוברים לדומיין אמיתי.
 - הוחלט בשיחה: 500 ₪ להקמה הוא מחיר השקה; הומלץ לה להוסיף דמי שימוש חודשיים (לא הוחלט).
 

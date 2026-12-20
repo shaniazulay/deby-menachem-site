@@ -1,6 +1,8 @@
 // Cloudflare Workers entry. Runs the same /api/* handlers as Vercel (api/*.js) through a small
 // Node-style request/response adapter, with Cloudflare D1 as the database (binding DB).
 // Everything that is not /api/* is a static file served by Workers Assets (see wrangler.toml).
+import brandData from './brand.generated.json';
+import { applyBrand } from '../lib/booking/core.js';
 import { useD1 } from '../lib/booking/store.js';
 import { nowIL } from '../lib/booking/core.js';
 import { runAutoReminders } from '../lib/booking/whatsapp.js';
@@ -10,6 +12,9 @@ import availability from '../api/availability.js';
 import book from '../api/book.js';
 import cron from '../api/cron.js';
 import services from '../api/services.js';
+
+// One business per Worker: its name, default texts and treatments (written by scripts/build-cf.mjs; empty = Debi).
+applyBrand(brandData);
 
 const routes = { admin, appointment, availability, book, cron, services };
 const MAX_BODY = 20000;

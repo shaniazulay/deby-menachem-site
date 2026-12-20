@@ -2,7 +2,7 @@
 // GET  /api/admin?action=me|appointments|settings|vouchers|news
 // POST /api/admin { action: login|logout|create|status|move|config|service|reminder|seen|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
 import { getStore } from '../lib/booking/store.js';
-import { arrivedAt, nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays } from '../lib/booking/core.js';
+import { arrivedAt, nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays, BRAND } from '../lib/booking/core.js';
 import { syncCalendar } from '../lib/booking/integrations.js';
 import { waConfigured, waProvider, sendReminder, runAutoReminders, reminderPreview } from '../lib/booking/whatsapp.js';
 import { send, fail, body, query, clientIp, apptLink, sameOrigin, adminConfigured, checkPassword, isAdmin, sessionCookie, clearCookie } from '../lib/booking/http.js';
@@ -187,7 +187,7 @@ export default async function handler(req, res) {
         const phone = normalizePhone(input.phone);
         if (!phone) return fail(res, 400, 'fields');
         const services = await store.listServices();
-        const r = await sendReminder({ name: 'דבי', phone, serviceName: services[0]?.name || 'רפלקסולוגיה', date: addDays(now.date, 1), startMin: 600, token: 'sample' }, apptLink(req, 'sample'));
+        const r = await sendReminder({ name: BRAND.sign, phone, serviceName: services[0]?.name || 'רפלקסולוגיה', date: addDays(now.date, 1), startMin: 600, token: 'sample' }, apptLink(req, 'sample'));
         return r.ok ? send(res, 200, { ok: true }) : fail(res, 502, 'wa_failed', { detail: r.error });
       }
       case 'arrival': {     // Debi marks "confirmed she's coming" by hand (e.g. the client answered on WhatsApp)
