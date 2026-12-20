@@ -133,3 +133,15 @@ body.ad .ad-toast { font-family: var(--sans); background: var(--frame); }
 /* ---------- calendar grids: cool neutrals instead of the warm ones ---------- */
 body.ad .ad-grid .tcol, body.ad .ad-mday.out, body.ad .ad-mday.past { background: #f9f6fa; }
 body.ad .ad-sday:hover:not(.on) { background: #f5f1f6; }
+
+/* ---------- Admin v4 (20/12/2026): the new parts in this brand's cool tones ---------- */
+body.ad { --hero: #4d3b54; --hero-glow: rgba(201, 138, 125, .5); }
+body.ad .ad-barcol .b { background: #d9d0de; }
+body.ad .ad-barcol.on .b, body.ad .ad-barcol:hover .b { background: var(--sage); }
+body.ad .ad-bars.v2 .b > i { background: repeating-linear-gradient(135deg, var(--pink) 0 5px, #ecd2cc 5px 10px); }
+body.ad .ad-grid.v2 .ad-cell.off { background: repeating-linear-gradient(135deg, #ece7f0 0 6px, #ddd5e3 6px 12px); }
+body.ad .ad-grid.v2 .ad-cell.off.past, body.ad .ad-grid.v2 .ad-cell.off.add { background: transparent; }
+body.ad .ad-grid.v2 .ad-cell.taken.thin { background: #e6e0ea; }
+body.ad .ad-grid.v2 button.ad-cell.free:hover { background: #f6f1f8; }
+body.ad .ad-legend-sv .off::before { background: repeating-linear-gradient(135deg, #ece7f0 0 3px, #cfc5d6 3px 6px); }
+body.ad .ad-next h2, body.ad .ad-kpis b, body.ad .ad-big b, body.ad .ad-cl-k b { font-family: var(--sans); font-weight: 500; font-variant-numeric: tabular-nums; }

@@ -36,7 +36,7 @@
     "description": "קביעת תור אונליין בסטודיו לילך – טיפולי פנים, טיפול באקנה, פילינג והבהרה ועיצוב גבות. בוחרות טיפול, יום ושעה, בלי הרשמה.",
     "logoAlt": "סטודיו לילך – קוסמטיקה וטיפוח פנים", "asideTitle": "זמן לעצמך,<br>במועד שנוח לך."
   },
-  "admin": { "fonts": "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap", "css": "theme.css?v=4", "themeColor": "#281e2d" },
+  "admin": { "fonts": "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap", "css": "theme.css?v=5", "themeColor": "#281e2d" },
   "palette": { "#6b7a69": "#5f4b66", "#5e6e5c": "#4d3b54", "#c9979b": "#c98a7d", "#b5838a": "#a9685c", "#f8f5f0": "#f9f5f2", "#eef1ec": "#efeaf1", "#f4eaea": "#f8ebe7", "#e4e1db": "#e6e0e3" },
   "assets": ["c-chat.svg", "c-chevron.svg", "c-clock.svg", "c-phone.svg", "c-pin.svg", "icon-arrow.svg", "icon-whatsapp.svg"]
 }
