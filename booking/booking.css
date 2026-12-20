@@ -957,6 +957,8 @@ button.ad-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(
   .ad-svc-pic { width: 52px; height: 40px; } .ad-svc-state { min-width: 0; } .ad-svc-state:not(.bad) { font-size: 0; } .ad-svc-state .i { width: 18px; height: 18px; } .ad-svc-open { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ad-svc, .ad-tgl i, .ad-tgl i::after, .ad-svc-open .i { transition: none; } }
+
+
 /* =========================================================
    Admin v4 (20/12/2026) – the eight upgrades:
    "what now" card, clean appointment rows, week grid in treatment colours, settings by subject,
@@ -1238,3 +1240,5 @@ button.ad-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(
 @media (prefers-reduced-motion: reduce) { .ad dialog.ad-drawer[open], .ad dialog.ad-find[open] { animation: none; } .ad-meter > i { transition: none; } }
 .ad-find-in input::-webkit-search-cancel-button { display: none; }
 @media (max-width: 700px) { .ad-news > span:first-of-type { flex: 1 1 200px; } .ad-news .ad-row { flex: 1 1 100%; } .ad-news .ad-row .ad-btn { flex: 1; justify-content: center; } }
+.ad-grid.v2 .ad-cell.taken.thin { color: var(--muted); font-size: 12px; font-weight: 400; }
+@media (max-width: 700px) { .ad-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; } .ad-pills::-webkit-scrollbar { display: none; } .ad-pills button { flex: none; } }
