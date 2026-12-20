@@ -24,10 +24,12 @@ console.log('   appointment actions sample:', JSON.stringify(r.j).slice(0, 200))
 r = await post('/api/admin', { action: 'login', password: pw });
 ok('admin login', r.j.ok && /HttpOnly/.test(r.sc || '') && /SameSite=Strict/.test(r.sc || ''));
 r = await get('/api/admin?action=appointments');
-ok('admin sees the booking', r.j.appointments?.length === 1 && r.j.appointments[0].name === 'דנה בדיקה');
-const id = r.j.appointments[0].id;
+// find our own booking: the local test database may hold older (cancelled) test rows
+const mine = (r.j.appointments || []).find((a) => a.name === 'דנה בדיקה' && a.status === 'confirmed' && a.date === day && a.startMin === 600);
+ok('admin sees the booking', !!mine);
+const id = mine?.id;
 r = await get('/api/admin?action=news');
-ok('new-booking alert', r.j.ok && r.j.appointments.length === 1);
+ok('new-booking alert', r.j.ok && r.j.appointments.some((a) => a.id === id));
 r = await post('/api/admin', { action: 'voucher', recipient: 'מיכל', note: 'בדיקה' });
 ok('create voucher', r.j.ok, JSON.stringify(r.j).slice(0, 110));
 const code = r.j.voucher?.code || r.j.code;
