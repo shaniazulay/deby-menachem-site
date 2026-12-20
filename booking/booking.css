@@ -1242,3 +1242,10 @@ button.ad-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(
 @media (max-width: 700px) { .ad-news > span:first-of-type { flex: 1 1 200px; } .ad-news .ad-row { flex: 1 1 100%; } .ad-news .ad-row .ad-btn { flex: 1; justify-content: center; } }
 .ad-grid.v2 .ad-cell.taken.thin { color: var(--muted); font-size: 12px; font-weight: 400; }
 @media (max-width: 700px) { .ad-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; } .ad-pills::-webkit-scrollbar { display: none; } .ad-pills button { flex: none; } }
+
+/* ===== Admin: one typeface (21/12/2026) =====
+   The whole admin is set in the site's body typeface (Assistant). Headings and figures keep their size and get weight instead of the display serif. */
+.ad { --serif: var(--sans); }
+.ad h1, .ad h2, .ad h3, .ad-week strong, .ad-gift .top em { font-weight: 600; }
+.ad-stats b, .ad-kpis b, .ad-big b, .ad-cl-k b, .ad-mday .n, .ad-sday b, .ad-appt .av, .ad-cl-head .av { font-weight: 600; }
+.ad-ph h1, .ad-login h1, .ad-next h2 { letter-spacing: -.01em; }

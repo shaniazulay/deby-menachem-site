@@ -192,7 +192,7 @@
   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   /* page header: a greeting and today's summary on the calendar, a title + one line elsewhere */
-  function greeting() { var h = new Date().getHours(); return h >= 5 && h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'; }
+  function greeting() { var h = new Date().getHours(); return h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'; }
   function pageHead() {
     var ph = document.getElementById('ad-ph'); if (!ph) return;
     var td = S.today || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
