@@ -90,6 +90,7 @@
 - המוצר "מערכת תורים" ללקוחות אחרים, כולל עותק ההדגמה "סטודיו לילך" (Cloudflare Workers + D1), עבר לריפו נפרד: https://github.com/shaniazulay/booking-system, ולתיקייה נפרדת במחשב: `Desktop\קלוד\מערכת תורים`. עובדים עליו רק משם.
 - הענף `cloudflare` בריפו הזה הוא העותק הישן של המוצר. הוא לא נמחק (נשאר כגיבוי קפוא), ולא דוחפים אליו יותר.
 - קבצים מקומיים של לילך שנשארו כאן (`.cf-dist`, `.wrangler`, `cloudflare/`, `.dev.vars`) הועברו ל-`.data/lilach-leftovers/` (לא בגיט; `.dev.vars` מכיל סוד, לא לצטט). ההגדרה "cloudflare" ב-`.claude/launch.json` כבר לא רלוונטית כאן.
+- **עותק של האתר של דבי על Cloudflare (21/12/2026, בקשת המשתמשת):** https://deby-menachem.shani-studio.workers.dev (Worker `deby-menachem` + בסיס נתונים D1 `booking-deby`). הוא נבנה מהריפו `booking-system` (`wrangler.debi.toml`) ולא מהריפו הזה. האתר החי של דבי נשאר כאן, ב-Vercel + Supabase, ולא השתנה. הנתונים מ-Supabase לא הועתקו. שינוי שנעשה כאן לא מגיע לעותק מעצמו. סיסמת הניהול של העותק מוגדרת רק על ידי המשתמשת ב-Cloudflare.
 - שינוי במוצר שצריך להגיע גם לדבי מיושם כאן בנפרד, רק בבקשה מפורשת, ואחרי שנאמר למשתמשת מה ישתנה אצל דבי.
 
 ## מה נשאר לעשות
