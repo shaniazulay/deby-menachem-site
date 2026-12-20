@@ -120,7 +120,7 @@
   function renderServices() {
     var cards = S.services.map(function (s) {
       return '<li><button class="bk-svc" type="button" data-svc="' + esc(s.id) + '">' +
-        '<span class="ph"><img src="' + BASE + 'assets/img/' + esc(s.image || 'svc-reflex.webp') + '" alt="" loading="lazy"></span>' +
+        '<span class="ph"><img src="' + esc(/^data:image\//.test(s.image || '') ? s.image : BASE + 'assets/img/' + (s.image || 'svc-reflex.webp')) + '" alt="" loading="lazy"></span>' +
         '<span class="txt"><span class="nm">' + esc(s.name) + '</span><span class="meta"><span>' + durHe(s.durationMin) + '</span><i></i><span>' +
         (s.price != null ? '₪' + s.price : 'בתיאום') + '</span></span><span class="blurb">' + esc(s.blurb || '') + '</span></span>' +
         '<span class="go" aria-hidden="true"><img src="' + BASE + 'assets/icon-arrow.svg" alt=""></span></button></li>';
