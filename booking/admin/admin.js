@@ -21,6 +21,8 @@
     move: 'M7 7h11l-3-3M17 17H6l3 3', x: 'M6.5 6.5l11 11M17.5 6.5l-11 11', more: 'M6 12h.01M12 12h.01M18 12h.01',
     ext: 'M14 4h6v6M20 4l-8.5 8.5M18 14v6H4V6h6', out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', undo: 'M9 7L5 11l4 4M5 11h9.5a4.5 4.5 0 0 1 0 9H12',
     link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', prev: 'M9 6l6 6-6 6', next: 'M15 6l-6 6 6 6',
+    search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4', user: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0', eye: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5',
+    copy: 'M9 9h10v11H9zM5 15V4h10', gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3.5-6-3-4.5 0M12 7c1.5-3.5 6-3 4.5 0',
     inbox: 'M4 13l2.2-8h11.6l2.2 8v6H4zM4 13h5l1 2h4l1-2h5', userx: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 20a6.5 6.5 0 0 1 13 0M17 8l4 4M21 8l-4 4'
   };
   function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[n] + '"/></svg>'; }
@@ -44,6 +46,17 @@
   function phoneFmt(p) { return p ? p.slice(0, 3) + '-' + p.slice(3) : ''; }
   function wa(phone, text) { return 'https://wa.me/972' + String(phone).replace(/^0/, '') + (text ? '?text=' + encodeURIComponent(text) : ''); }
   function first(name) { return String(name || '').split(' ')[0]; }
+  function money(n) { return '₪' + Number(n || 0).toLocaleString('he-IL'); }
+  function nApp(n) { return n === 1 ? 'תור אחד' : n + ' תורים'; }
+  function confirmed(a) { return a.status === 'confirmed'; }
+  /* a steady colour per treatment (by its place in the treatments list), shared by the week grid and its legend */
+  function svcClass(a) {
+    var list = ((S.settings && S.settings.services) || []).slice().sort(function (x, y) { return x.sort - y.sort; }), i = -1;
+    list.forEach(function (s, k) { if (s.id === a.serviceId) i = k; });
+    if (i < 0) { i = 0; var n = String(a.serviceName || ''); for (var k = 0; k < n.length; k++) i = (i + n.charCodeAt(k)) % 6; }
+    return 'sv' + (i % 6);
+  }
+  function refresh() { if (S.tab === 'cal' && document.getElementById('ad-main')) cal(); }
   function tabFromHash() { var h = location.hash.slice(1); return TABS.some(function (t) { return t[0] === h; }) ? h : 'cal'; }
   function relDay(d) { return d === S.today ? 'היום' : d === addDays(S.today, 1) ? 'מחר' : ''; }
   function isPast(a) { return a.date < S.today || (a.date === S.today && a.startMin + a.durationMin <= S.nowMin); }
@@ -143,6 +156,7 @@
       }).join('') + '</nav><div class="ad-side-foot"><a class="ad-navlink" href="../" target="_blank" rel="noopener">' + ic('ext') + 'עמוד הזימון</a>' +
       '<button class="ad-navlink" type="button" data-logout>' + ic('out') + 'יציאה</button></div></aside>' +
       '<div class="ad-body"><header class="ad-top"><a href="../../" class="ad-logo"><img src="../../assets/img/logo.webp" alt="דבי מנחם – לאתר"></a>' +
+      '<button class="ad-icon-btn" type="button" data-find aria-label="חיפוש לקוחה">' + ic('search') + '</button>' +
       '<a class="ad-icon-btn" href="../" target="_blank" rel="noopener" aria-label="עמוד הזימון (בחלון חדש)">' + ic('ext') + '</a>' +
       '<button class="ad-icon-btn" type="button" data-logout aria-label="יציאה">' + ic('out') + '</button></header>' +
       '<div class="ad-ph" id="ad-ph"></div><main class="ad-main" id="ad-main" tabindex="-1"></main></div></div>';
@@ -185,12 +199,13 @@
     if (S.tab === 'cal') {
       var L = (S.tdy || []).filter(function (a) { return !isPast(a); }), all = (S.tdy || []).length, nx = L[0];
       var sub = !S.tdy ? '' : !all ? 'אין תורים היום' : (all === 1 ? 'תור אחד היום' : all + ' תורים היום') + (!nx ? ' · כולם מאחורייך' : nx.startMin <= S.nowMin ? ' · עכשיו: ' + first(nx.name) + ', עד ' + tm(nx.startMin + nx.durationMin) : ' · הבא ב-' + tm(nx.startMin) + ' עם ' + first(nx.name));
-      ph.innerHTML = '<p class="ad-over">' + esc(dateHe(td)) + '</p><h1>' + greeting() + ', דבי</h1>' + (sub ? '<p class="ad-sub">' + esc(sub) + '</p>' : '');
+      ph.innerHTML = findBtn() + '<p class="ad-over">' + esc(dateHe(td)) + '</p><h1>' + greeting() + ', דבי</h1>' + (sub ? '<p class="ad-sub">' + esc(sub) + '</p>' : '');
     } else {
       var t = TABS.filter(function (x) { return x[0] === S.tab; })[0];
-      ph.innerHTML = '<p class="ad-over">ניהול</p><h1>' + t[1] + '</h1><p class="ad-sub">' + SUBS[S.tab] + '</p>';
+      ph.innerHTML = findBtn() + '<p class="ad-over">ניהול</p><h1>' + t[1] + '</h1><p class="ad-sub">' + SUBS[S.tab] + '</p>';
     }
   }
+  function findBtn() { return '<button class="ad-find-btn" type="button" data-find aria-label="חיפוש לקוחה לפי שם או טלפון">' + ic('search') + '<span>חיפוש לקוחה</span><kbd>Ctrl K</kbd></button>'; }
   function route() {
     pageHead();
     var m = main(), n = m.cloneNode(false); m.replaceWith(n);
@@ -226,9 +241,10 @@
       q = S.range === 'past' ? { from: addDays(S.today, -60), to: addDays(S.today, -1) } : { from: S.today, to: addDays(S.today, 120) };
     }
     var t1 = addDays(S.today, 1);
-    Promise.all([get('appointments', q), loadSettings(), get('appointments', { from: S.today, to: t1 })]).then(function (res) {
+    Promise.all([get('appointments', q), loadSettings(), get('appointments', { from: S.today, to: addDays(S.today, 6) })]).then(function (res) {
       if (res[2].ok) {
-        var two = res[2].appointments.filter(function (a) { return a.status === 'confirmed'; });
+        var two = res[2].appointments.filter(confirmed);
+        S.wk = two.slice().sort(function (a, b) { return a.date === b.date ? a.startMin - b.startMin : a.date < b.date ? -1 : 1; });
         S.tmr = two.filter(function (a) { return a.date === t1; });
         S.tdy = two.filter(function (a) { return a.date === S.today; }).sort(function (a, b) { return a.startMin - b.startMin; });
       }
@@ -255,8 +271,60 @@
       (S.blockMode ? '<div class="ad-blockbar" role="status"><b>מצב חסימה פעיל.</b> ' + (S.view === 'week'
         ? 'לחיצה על "לחסום" חוסמת את השעה, על "לשחרר" פותחת אותה שוב, על "+ לפתוח" מוסיפה שעה חריגה, ועל שם היום – חוסמת או משחררת את כל היום. כל שינוי נשמר מיד, ואפשר לבטל אותו מההודעה למטה.'
         : 'לחיצה על יום חוסמת או משחררת את כל היום. לשעות בודדות – בתצוגת שבוע. כל שינוי נשמר מיד, ואפשר לבטל אותו מההודעה למטה.') + '</div>' : '');
-    setMain(bar + newsBar() + '<div id="cal-body"></div>');
+    setMain(bar + newsBar() + (!grid && !(S.view === 'list' && S.range === 'past') ? hero() : '') + '<div id="cal-body"></div>');
+    heroVisits();
     if (S.view === 'week') drawWeek(); else if (S.view === 'month') drawMonth(); else if (S.view === 'day') drawDay(); else drawList();
+  }
+
+  /* "what now": the next appointment as one big card, and four numbers for today and the coming week */
+  function untilText(a) {
+    if (a.date === S.today) {
+      var m = a.startMin - S.nowMin;
+      if (m <= 0) return 'עכשיו בטיפול · עד ' + tm(a.startMin + a.durationMin);
+      if (m < 60) return 'התור הבא · בעוד ' + (m === 1 ? 'דקה' : m + ' דקות');
+      var h = Math.floor(m / 60), r = m % 60, hs = h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות';
+      return 'התור הבא · בעוד ' + hs + (r >= 10 ? ' ו-' + r + ' דקות' : '');
+    }
+    return 'התור הבא · ' + (relDay(a.date) || dateHe(a.date));
+  }
+  function hero() {
+    if (!S.wk) return '';
+    var M = model(), nx = S.wk.filter(function (a) { return !isPast(a); })[0], tdy = S.tdy || [];
+    var done = tdy.filter(isPast), sumT = tdy.reduce(function (n, a) { return n + (a.price || 0); }, 0), sumA = tdy.filter(function (a) { return !isPast(a); }).reduce(function (n, a) { return n + (a.price || 0); }, 0);
+    var free = 0, taken = S.wk.filter(function (a) { return !M.past(a.date, a.startMin); }).length;
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(S.today, i);
+      free += M.slots(d).filter(function (m) { return !M.past(d, m) && !M.block(d, m) && !M.covered(d, m, S.wk); }).length;
+    }
+    var pct = taken + free ? Math.round(taken / (taken + free) * 100) : null;
+    var card;
+    if (nx) {
+      var live = nx.date === S.today && nx.startMin <= S.nowMin, prog = live ? Math.min(100, Math.round((S.nowMin - nx.startMin) / nx.durationMin * 100)) : 0;
+      card = '<section class="ad-next' + (live ? ' live' : '') + '" aria-label="התור הבא"><p class="k">' + esc(untilText(nx)) + '</p>' +
+        '<h2><button type="button" class="ad-next-nm" data-client="' + esc(nx.phone) + '">' + esc(nx.name) + '</button><span> · ' + tm(nx.startMin) + '</span></h2>' +
+        '<p class="d">' + esc(nx.serviceName) + ' · ' + nx.durationMin + ' דק׳' + (nx.price ? ' · ' + money(nx.price) : nx.voucherCode ? ' · שובר' : '') + '<span id="hero-visits" data-phone="' + esc(nx.phone) + '"></span></p>' +
+        (live ? '<div class="ad-next-bar" role="img" aria-label="התקדמות הטיפול"><i data-w="' + prog + '"></i></div>' : '') +
+        '<div class="ad-next-ops"><button class="b main" type="button" data-op="wa" data-id="' + nx.id + '">' + ic('chat') + 'וואטסאפ ללקוחה</button>' +
+        '<button class="b' + (nx.arrivedAt ? ' on' : '') + '" type="button" data-op="arrive" data-id="' + nx.id + '">' + ic('check') + (nx.arrivedAt ? 'אישרה הגעה' : 'לסמן שאישרה הגעה') + '</button>' +
+        '<button class="b" type="button" data-client="' + esc(nx.phone) + '">' + ic('user') + 'כרטיס הלקוחה</button></div></section>';
+    } else {
+      card = '<section class="ad-next none" aria-label="התור הבא"><p class="k">התור הבא</p><h2>אין תורים בשבוע הקרוב</h2><p class="d">' + (free ? 'יש ' + (free === 1 ? 'שעה פנויה אחת' : free + ' שעות פנויות') + ' ב-7 הימים הקרובים. זה זמן טוב לפרסם אותן.' : 'אין שעות פתוחות ב-7 הימים הקרובים.') + '</p>' +
+        (free ? '<div class="ad-next-ops"><button class="b main" type="button" data-heroshare>' + ic('share') + 'שיתוף תורים פנויים</button></div>' : '') + '</section>';
+    }
+    return '<div class="ad-hero">' + card + '<div class="ad-kpis">' +
+      '<div><b>' + tdy.length + '</b><span>תורים היום</span><em>' + (!tdy.length ? '' : done.length === tdy.length ? 'כולם הסתיימו' : done.length === 1 ? 'אחד הסתיים' : done.length ? done.length + ' הסתיימו' : 'עוד לא התחילו') + '</em></div>' +
+      '<div><b>' + money(sumT) + '</b><span>הכנסה היום</span><em>' + (!sumT ? '' : sumA ? money(sumA) + ' עוד לפנינו' : 'הכול התקבל') + '</em></div>' +
+      '<div><b>' + S.wk.length + '</b><span>תורים ב-7 ימים</span><em>' + (S.tmr && S.tmr.length ? 'מחר: ' + nApp(S.tmr.length) : '') + '</em></div>' +
+      '<div><b>' + (pct == null ? '—' : pct + '%') + '</b><span>תפוסה ב-7 ימים</span>' + (pct == null ? '' : '<i class="ad-meter"><i data-w="' + pct + '"></i></i>') + '<em>' + (free === 1 ? 'שעה פנויה אחת למילוי' : free ? free + ' שעות פנויות למילוי' : pct == null ? 'אין שעות פתוחות' : 'הכול מלא') + '</em></div></div></div>';
+  }
+  /* "returning client (4th visit)" is read separately, so the card never waits for it */
+  function heroVisits() {
+    main().querySelectorAll('.ad-hero [data-w]').forEach(function (b) { b.style.width = b.dataset.w + '%'; });
+    var el = document.getElementById('hero-visits'); if (!el) return;
+    var ph = el.dataset.phone; S.cv = S.cv || {};
+    var show = function (n) { var x = document.getElementById('hero-visits'); if (x && x.dataset.phone === ph) x.textContent = n ? ' · לקוחה חוזרת (ביקור ' + (n + 1) + ')' : ' · ביקור ראשון'; };
+    if (S.cv[ph] != null) return show(S.cv[ph]);
+    get('client', { phone: ph }).then(function (r) { if (!r.ok) return; S.cv[ph] = r.client ? r.client.visits : 0; show(S.cv[ph]); });
   }
 
   /* day view (the phone's home): a strip of 14 days + the chosen day's schedule, slot by slot */
@@ -305,15 +373,7 @@
   }
 
   function drawList() {
-    var conf = S.appts.filter(function (a) { return a.status === 'confirmed'; });
-    var todayN = conf.filter(function (a) { return a.date === S.today; }).length;
-    var weekN = conf.filter(function (a) { return a.date >= S.today && a.date <= addDays(S.today, 6); }).length;
-    var next = conf.filter(function (a) { return !isPast(a); })[0];
     var html = '';
-    if (S.range === 'upcoming') {
-      html += '<div class="ad-stats"><div><b>' + todayN + '</b><span>היום</span></div><div><b>' + weekN + '</b><span>ב-7 הימים הקרובים</span></div>' +
-        '<div class="next"><span>התור הבא</span><b>' + (next ? esc(first(next.name)) + ' · ' + (relDay(next.date) || dShort(next.date)) + ' ' + tm(next.startMin) : '—') + '</b></div></div>';
-    }
     html += '<div class="ad-filters"><input type="search" id="q" placeholder="חיפוש לפי שם או טלפון" aria-label="חיפוש לפי שם או טלפון" value="' + esc(S.q) + '">' +
       '<select id="range" aria-label="טווח"><option value="upcoming"' + (S.range === 'upcoming' ? ' selected' : '') + '>תורים קרובים</option><option value="past"' + (S.range === 'past' ? ' selected' : '') + '>60 הימים שעברו</option></select>' +
       '<label class="ad-check"><input type="checkbox" id="showc"' + (S.showCancelled ? ' checked' : '') + '> להציג מבוטלים</label></div><div id="list-body"></div>';
@@ -331,12 +391,14 @@
       if (!q) return true;
       return a.name.toLowerCase().indexOf(q) > -1 || (qd && a.phone.indexOf(qd.replace(/^972/, '0')) > -1);
     });
-    var html = '', last = '';
+    var html = '', last = '', tot = {};
+    list.forEach(function (a) { if (!confirmed(a)) return; var t = tot[a.date] || (tot[a.date] = { n: 0, sum: 0 }); t.n++; t.sum += a.price || 0; });
     list.forEach(function (a) {
       if (a.date !== last) {
         if (last) html += '</section>';
-        var rel = relDay(a.date);
-        html += '<section class="ad-day' + (a.date === S.today ? ' today' : '') + '"><h3>' + esc(dateHe(a.date)) + (rel ? ' <span class="rel">' + rel + '</span>' : '') + '</h3>';
+        var rel = relDay(a.date), t = tot[a.date];
+        html += '<section class="ad-day' + (a.date === S.today ? ' today' : '') + '"><h3>' + esc(dateHe(a.date)) + (rel ? ' <span class="rel">' + rel + '</span>' : '') +
+          (t ? '<span class="sum">' + nApp(t.n) + (t.sum ? ' · ' + money(t.sum) : '') + '</span>' : '') + '</h3>';
         last = a.date;
       }
       html += apptCard(a);
@@ -374,6 +436,12 @@
     };
     return M;
   }
+  function weekLegend() {
+    var list = ((S.settings && S.settings.services) || []).slice().sort(function (x, y) { return x.sort - y.sort; });
+    var used = {}; S.appts.forEach(function (a) { if (a.status !== 'cancelled') used[a.serviceId] = 1; });
+    return '<div class="ad-legend ad-legend-sv">' + list.filter(function (s) { return s.active || used[s.id]; }).map(function (s) { return '<span class="' + svcClass({ serviceId: s.id }) + '">' + esc(s.name) + '</span>'; }).join('') +
+      '<span class="free">פנוי' + (S.blockMode ? '' : ' – לחיצה קובעת תור') + '</span><span class="off">חסום / סגור</span></div>';
+  }
   function legend(month) {
     return '<div class="ad-legend"><span class="free">' + (month ? 'יש שעות פנויות' : 'פנוי' + (S.blockMode ? '' : ' – לחיצה קובעת תור')) + '</span><span class="taken">תפוס</span><span class="off">חסום / סגור</span></div>';
   }
@@ -387,7 +455,7 @@
     live.forEach(function (a) { rows[a.startMin] = 1; });
     var mins = Object.keys(rows).map(Number).sort(function (x, y) { return x - y; });
     if (!mins.length) return '<p class="ad-empty ad-empty-big">אין שעות פתוחות ואין תורים בשבוע הזה. אפשר להוסיף שעות בלשונית "שעות והגדרות", או שעה חריגה בלשונית "חסימות וחופשות".</p>';
-    var html = legend() + '<div class="ad-grid-wrap"><table class="ad-grid' + (bm ? ' blocking' : '') + '"><thead><tr><th class="tcol" scope="col">שעה</th>' + days.map(function (d) {
+    var html = weekLegend() + '<div class="ad-grid-wrap"><table class="ad-grid v2' + (bm ? ' blocking' : '') + '"><thead><tr><th class="tcol" scope="col">שעה</th>' + days.map(function (d) {
       var rel = relDay(d), db = M.dayBlock(d);
       var inner = '<b>' + DAYS[dow(d)] + '</b><span>' + dShort(d) + (rel ? ' · ' + rel : '') + '</span>' + (db ? '<em>כל היום חסום</em>' : '');
       if (bm && d >= S.today) inner = '<button type="button" class="ad-dayhead" data-day="' + d + '" aria-label="' + (db ? 'שחרור' : 'חסימה') + ' של ' + esc(dateHe(d)) + ' כולו">' + inner + '<i>' + (db ? ic('unlock') + 'לשחרר יום' : ic('lock') + 'לחסום יום') + '</i></button>';
@@ -400,7 +468,7 @@
         var here = live.filter(function (a) { return a.date === d && a.startMin === m; });
         if (here.length) {
           html += '<td class="' + cls + '">' + here.map(function (a) {
-            return '<button type="button" class="ad-cell taken' + (a.status === 'no_show' ? ' noshow' : '') + (past ? ' past' : '') + '" data-appt="' + a.id + '"><b>' + esc(a.name) + '</b><span>' + esc(a.serviceName) + (a.durationMin !== 60 ? ' · ' + a.durationMin + ' דק׳' : '') + '</span>' + (a.status === 'no_show' ? '<span>לא הגיעה</span>' : '') + '</button>';
+            return '<button type="button" class="ad-cell taken ' + svcClass(a) + (a.status === 'no_show' ? ' noshow' : '') + (past ? ' past' : '') + '" data-appt="' + a.id + '"><b>' + esc(a.name) + '</b><span>' + esc(a.serviceName) + (a.durationMin !== 60 ? ' · ' + a.durationMin + ' דק׳' : '') + '</span>' + (a.status === 'no_show' ? '<span>לא הגיעה</span>' : '') + '</button>';
           }).join('') + '</td>';
           return;
         }
@@ -410,7 +478,7 @@
         else if (!open) cell = bm ? '<button type="button" class="ad-cell off add" data-open="' + key + '" aria-label="פתיחת שעה חריגה – ' + when + '">' + ic('plus') + 'לפתוח</button>' : '<span class="ad-cell off" aria-label="סגור"></span>';
         else if (blk) cell = bm ? '<button type="button" class="ad-cell off blk" data-unblock="' + key + '" aria-label="שחרור החסימה – ' + when + '">' + ic('unlock') + 'לשחרר</button>' : '<span class="ad-cell off">חסום</span>';
         else if (bm) cell = '<button type="button" class="ad-cell free lock" data-lock="' + key + '" aria-label="חסימה – ' + when + '">' + ic('lock') + (M.hours(d).indexOf(m) > -1 ? 'לחסום' : 'לסגור') + '</button>';
-        else cell = '<button type="button" class="ad-cell free" data-free="' + key + '" aria-label="פנוי – ' + when + ', קביעת תור">פנוי</button>';
+        else cell = '<button type="button" class="ad-cell free" data-free="' + key + '" aria-label="פנוי – ' + when + ', קביעת תור">' + ic('plus') + 'קביעת תור</button>';
         html += '<td class="' + cls + '">' + cell + '</td>';
       });
       html += '</tr>';
@@ -538,6 +606,7 @@
 
   function apptDialog(a) {
     var d = dialog(a.name, '<div class="ad-dlg-appt">' + apptCard(a) + '</div>', function () {}, { noOk: true, cancel: 'סגירה' });
+    d.classList.add('ad-dlg-wide');
     d.querySelector('h2').textContent = dateHe(a.date) + ' · ' + tm(a.startMin);
     d.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-op]'); if (!b) return;
@@ -547,28 +616,32 @@
 
   function apptCard(a) {
     var past = isPast(a), conf = a.status === 'confirmed';
-    var tags = (conf ? '' : '<span class="ad-tag red">' + A_STATUS[a.status] + '</span>') +
-      (a.voucherCode ? '<span class="ad-tag pink">שובר ' + esc(a.voucherCode) + '</span>' : '') +
-      (isNew(a) ? '<span class="ad-tag new">חדש</span>' : '') + (a.source === 'admin' ? '<span class="ad-tag">נקבע ידנית</span>' : '') +
-      (a.arrivedAt && a.status === 'confirmed' ? '<span class="ad-tag green">' + ic('check') + 'אישרה הגעה</span>' : '') +
-      (a.reminderAt && a.status === 'confirmed' ? '<span class="ad-tag green">' + ic('check') + 'תזכורת נשלחה</span>' : '') +
-      (a.price ? '<span class="ad-tag">₪' + a.price + '</span>' : '');
+    var tags = (a.voucherCode ? '<span class="ad-tag pink">שובר ' + esc(a.voucherCode) + '</span>' : '') +
+      (isNew(a) ? '<span class="ad-tag new">חדש</span>' : '') +
+      (a.reminderAt && conf && !past ? '<span class="ad-tag green">' + ic('check') + 'תזכורת נשלחה</span>' : '');
+    var stt = !conf ? ['red', A_STATUS[a.status]] : past ? ['done', 'הסתיים'] : a.arrivedAt ? ['ok', 'אישרה הגעה'] : a.reminderAt || a.date <= addDays(S.today, 1) ? ['wait', 'טרם אישרה הגעה'] : ['set', 'נקבע'];
     var B = function (op, label, cls, i) { return '<button class="ad-btn sm ' + (cls || 'ghost') + '" type="button" data-op="' + op + '" data-id="' + a.id + '">' + (i ? ic(i) : '') + label + '</button>'; };
-    var prim = '', more = '';
+    /* quick = shown beside the row where there is a mouse (on hover); the same actions sit first in the menu for touch */
+    var Q = function (op, label, cls, i) { return B(op, label, (cls || 'ghost') + ' q', i); }, D = function (op, label, cls, i) { return B(op, label, (cls || 'ghost') + ' dup', i); };
+    var waB = '<button class="ad-btn sm wa ico" type="button" data-op="wa" data-id="' + a.id + '" aria-label="וואטסאפ ל' + esc(first(a.name)) + '" title="וואטסאפ">' + ic('chat') + '</button>';
+    var quick = '', more = '';
     if (conf && !past) {
-      prim = B('wa', 'וואטסאפ', 'wa', 'chat') + B('move', 'הזזה', '', 'move') + B('cancel', 'ביטול', 'danger', 'x');
-      more = B('arrive', a.arrivedAt ? 'ביטול הסימון "אישרה הגעה"' : 'סימון "אישרה הגעה" (ענתה בוואטסאפ)', '', 'check') + B('copy', 'העתקת הקישור של הלקוחה', '', 'link') + '<a class="ad-btn sm ghost" href="' + esc(a.link) + '" target="_blank" rel="noopener">' + ic('ext') + 'פתיחת עמוד התור</a>' + B('no_show', 'סימון "לא הגיעה"', '', 'userx');
+      quick = Q('move', 'הזזה', '', 'move') + Q('cancel', 'ביטול', 'danger', 'x');
+      more = D('move', 'הזזת התור', '', 'move') + D('cancel', 'ביטול התור', 'danger', 'x') + B('arrive', a.arrivedAt ? 'ביטול הסימון "אישרה הגעה"' : 'סימון "אישרה הגעה" (ענתה בוואטסאפ)', '', 'check') + B('copy', 'העתקת הקישור של הלקוחה', '', 'link') + '<a class="ad-btn sm ghost" href="' + esc(a.link) + '" target="_blank" rel="noopener">' + ic('ext') + 'פתיחת עמוד התור</a>' + B('no_show', 'סימון "לא הגיעה"', '', 'userx');
     } else if (conf && past) {
-      prim = B('wa', 'וואטסאפ', 'wa', 'chat') + B('no_show', 'לא הגיעה', '', 'userx');
-      more = B('move', 'הזזה', '', 'move') + B('copy', 'העתקת הקישור', '', 'link');
+      quick = Q('no_show', 'לא הגיעה', '', 'userx');
+      more = D('no_show', 'סימון "לא הגיעה"', '', 'userx') + B('move', 'הזזה', '', 'move') + B('copy', 'העתקת הקישור', '', 'link');
     } else {
-      prim = B('wa', 'וואטסאפ', 'wa', 'chat') + B('restore', 'החזרה למאושר', '', 'undo');
+      quick = Q('restore', 'החזרה למאושר', '', 'undo');
+      more = D('restore', 'החזרה למאושר', '', 'undo');
     }
+    more += '<button class="ad-btn sm ghost" type="button" data-client="' + esc(a.phone) + '">' + ic('user') + 'כרטיס הלקוחה</button>';
+    var prim = '<span class="qk">' + quick + '</span><span class="ad-st ' + stt[0] + '">' + stt[1] + '</span><span class="pr">' + (a.price ? money(a.price) : '') + '</span>' + waB;
     var nm = String(a.name || '').trim(), hue = 0;
     for (var k = 0; k < nm.length; k++) hue = (hue + nm.charCodeAt(k)) % 4;
     var st = isNew(a) ? ' is-new' : '';
     return '<article class="ad-appt ' + a.status + (past ? ' past' : '') + st + '"><span class="tm">' + tm(a.startMin) + '<small>' + tm(a.startMin + a.durationMin) + '</small></span>' +
-      '<div class="who"><span class="av c' + hue + '" aria-hidden="true">' + esc(nm.charAt(0)) + '</span><div><p class="nm">' + esc(a.name) + '</p>' +
+      '<div class="who"><span class="av c' + hue + '" aria-hidden="true">' + esc(nm.charAt(0)) + '</span><div><p class="nm"><button type="button" class="ad-nm" data-client="' + esc(a.phone) + '" title="כרטיס הלקוחה">' + esc(a.name) + '</button>' + (a.source === 'admin' ? '<span class="src">נקבע ידנית</span>' : '') + '</p>' +
       '<p class="sv">' + esc(a.serviceName) + ' · <a href="tel:' + esc(a.phone) + '" dir="ltr">' + phoneFmt(a.phone) + '</a>' + (a.note ? '</p><p class="nt">' + esc(a.note) : '') + '</p>' + (tags ? '<div class="tags">' + tags + '</div>' : '') + '</div></div>' +
       '<div class="ops">' + prim + (more ? '<details class="ad-more"><summary class="ad-btn sm ghost" aria-label="פעולות נוספות" title="פעולות נוספות">' + ic('more') + '</summary><div>' + more + '</div></details>' : '') + '</div></article>';
   }
@@ -697,6 +770,7 @@
     if (b.id === 'block-mode') { S.blockMode = !S.blockMode; drawCal(); return; }
     if (b.id === 'new-appt') return newAppt();
     if (b.id === 'remind') return remindersDialog();
+    if (b.dataset.heroshare != null) return shareDialog(null);
     if (b.id === 'share-free') return shareDialog(S.view === 'day' && S.day >= S.today ? { day: S.day } : null);
     if (b.dataset.dday) { S.day = b.dataset.dday; drawDay(); return; }
     if (b.dataset.ds) { S.dstart = addDays(S.dstart, +b.dataset.ds); S.day = S.today >= S.dstart && S.today <= addDays(S.dstart, 13) ? S.today : S.dstart; loading(); cal(); return; }
@@ -724,7 +798,7 @@
   function runOp(b) {
     if (!b.dataset.op) return;
     var det = b.closest('details'); if (det) det.open = false;
-    var a = S.appts.filter(function (x) { return x.id === b.dataset.id; })[0]; if (!a) return;
+    var a = S.appts.concat(S.wk || [], S.xtra || []).filter(function (x) { return x.id === b.dataset.id; })[0]; if (!a) return;
     var op = b.dataset.op;
     if (op === 'wa') return waMenu(a);
     if (op === 'copy') { navigator.clipboard.writeText(a.link).then(function () { toast('הקישור הועתק'); }, function () { toast('לא הצלחתי להעתיק'); }); return; }
@@ -732,7 +806,7 @@
     if (op === 'arrive') {
       return api('arrival', { id: a.id, on: !a.arrivedAt }).then(function (r) {
         if (!r.ok) return toast(errMsg(r));
-        toast(r.arrivedAt ? 'סומן: אישרה הגעה ✓' : 'הסימון הוסר'); cal();
+        toast(r.arrivedAt ? 'סומן: אישרה הגעה ✓' : 'הסימון הוסר'); refresh();
       });
     }
     if (op === 'cancel') {
@@ -741,7 +815,7 @@
           if (!go) return;
           api('status', { id: a.id, status: 'cancelled' }).then(function (r) {
             if (!r.ok) return toast(errMsg(r));
-            cal();
+            refresh();
             waMenu(Object.assign({}, a, { status: 'cancelled' }), 'התור בוטל. לעדכן את ' + first(a.name) + '?');
             if (a.date >= S.today) toast('השעה התפנתה', { label: 'לפרסם שהתפנה תור', fn: function () { shareDialog({ day: a.date }); } });
           });
@@ -750,7 +824,7 @@
     var status = op === 'no_show' ? 'no_show' : 'confirmed';
     api('status', { id: a.id, status: status }).then(function (r) {
       if (!r.ok) return toast(errMsg(r));
-      toast(status === 'no_show' ? 'סומן "לא הגיעה"' : 'התור חזר להיות מאושר'); cal();
+      toast(status === 'no_show' ? 'סומן "לא הגיעה"' : 'התור חזר להיות מאושר'); refresh();
     });
   }
 
@@ -762,7 +836,7 @@
       if (f.date.value === a.date && startMin === a.startMin) return 'זה המועד הנוכחי – בחרי מועד אחר';
       return api('move', { id: a.id, date: f.date.value, startMin: startMin }).then(function (r) {
         if (!r.ok) return errMsg(r);
-        cal();
+        refresh();
         waMenu(r.appointment ? Object.assign({}, a, r.appointment) : a, 'התור הוזז. לעדכן את ' + first(a.name) + '?');
       });
     }, { ok: 'שמירת המועד החדש' });
@@ -775,15 +849,15 @@
       var d = dialog('תור ידני', '<div><label for="na-s">טיפול</label><select id="na-s" name="svc">' + serviceOptions() + '</select></div>' +
         '<div class="ad-row"><div><label for="na-d">תאריך</label><input id="na-d" name="date" type="date" required value="' + (pre.date || S.today) + '"></div>' +
         '<div><label for="na-t">שעה</label><input id="na-t" name="time" type="time" step="300" required value="' + (pre.time || '') + '"></div></div><div class="ad-slots"></div>' +
-        '<div><label for="na-n">שם מלא</label><input id="na-n" name="name" required maxlength="60" autocomplete="off"></div>' +
-        '<div><label for="na-p">טלפון נייד</label><input id="na-p" name="phone" type="tel" required dir="ltr" placeholder="050-1234567" pattern="[0-9\\s\\-+]{9,15}"></div>' +
+        '<div><label for="na-n">שם מלא</label><input id="na-n" name="name" required maxlength="60" autocomplete="off" value="' + esc(pre.name || '') + '"></div>' +
+        '<div><label for="na-p">טלפון נייד</label><input id="na-p" name="phone" type="tel" required dir="ltr" placeholder="050-1234567" pattern="[0-9\\s\\-+]{9,15}" value="' + esc(pre.phone ? phoneFmt(pre.phone) : '') + '"></div>' +
         '<details class="ad-opt"><summary>שובר או הערה (לא חובה)</summary><div><label for="na-v">קוד שובר</label><input id="na-v" name="voucher" dir="ltr" placeholder="DEBI-XXXXXX"></div>' +
         '<div><label for="na-o">הערה</label><input id="na-o" name="note" maxlength="300"></div></details>', function (f) {
         return api('create', { serviceId: f.svc.value, date: f.date.value, startMin: toMin(f.time.value), name: f.name.value, phone: f.phone.value, voucher: f.voucher.value, note: f.note.value })
           .then(function (r) {
             if (!r.ok) return r.error === 'fields' ? 'בדקי שהשם מלא (לפחות 2 אותיות) והטלפון נייד תקין' : errMsg(r);
             if (S.view === 'week') S.week = addDays(f.date.value, -dow(f.date.value));
-            cal();
+            S.clients = null; refresh();
             waMenu(r.appointment, 'התור נוסף. לשלוח אישור ל' + first(r.appointment.name) + '?');
           });
       }, { ok: 'קביעת התור' });
@@ -892,15 +966,13 @@
     f.part.onchange = function () { d.querySelector('#eb-hours').hidden = !f.part.checked; };
   }
 
-  /* ---------- hours & settings ---------- */
+  /* ---------- hours & settings: one subject at a time, every change saves itself ---------- */
   function hours() {
     loadSettings(true).then(function (r) {
       if (!r.ok) return failView(r, hours);
       var c = JSON.parse(JSON.stringify(r.config));
-      function dirty(on) {
-        S.dirty = on;
-        var bar = document.getElementById('save-bar'); if (bar) bar.classList.toggle('on', on);
-      }
+      var SECS = [['hrs', 'שעות קבלה', 'שעות התחלה לכל יום'], ['rules', 'כללי זימון', 'טווח, מינימום וביטולים'], ['texts', 'טקסטים ללקוחה', 'כתובת, הכנה ומדיניות']];
+      if (!SECS.some(function (s) { return s[0] === S.hsec; })) S.hsec = 'hrs';
       function drawHours() {
         document.getElementById('hours-box').innerHTML = c.hours.map(function (list, d) {
           return '<div class="d"><b>' + DAYS[d] + '</b><div class="ad-chips">' + (list.length ? list.map(function (m, i) {
@@ -909,47 +981,68 @@
             '<span class="ad-chip-add"><input type="time" step="300" aria-label="שעה חדשה ליום ' + DAYS[d] + '" data-in="' + d + '"><button type="button" data-add="' + d + '" aria-label="הוספת השעה ליום ' + DAYS[d] + '">+</button></span></div></div>';
         }).join('');
       }
-      setMain('<section class="ad-card"><h2>שעות התחלה קבועות</h2><p class="ad-hint">בכל יום – השעות שבהן אפשר להתחיל טיפול. יום בלי שעות = סגור. להוספה: בוחרים שעה ולוחצים +.</p><div class="ad-hours" id="hours-box"></div>' +
-        '<div class="ad-row" data-mt="12"><button class="ad-btn ghost sm" type="button" id="copy-sun">העתקת השעות של יום ראשון לימים ב׳–ה׳</button></div></section>' +
-        '<section class="ad-card"><h2>כללי זימון</h2><div class="ad-row">' +
-        '<div><label for="hz">כמה ימים קדימה אפשר לקבוע</label><input id="hz" type="number" min="7" max="365" value="' + c.horizonDays + '"></div>' +
-        '<div><label for="ml">לפחות כמה שעות לפני התור</label><input id="ml" type="number" min="0" max="48" step="0.5" value="' + c.minLeadMin / 60 + '"></div>' +
-        '<div><label for="cw">ביטול/הזזה עצמית עד (שעות לפני)</label><input id="cw" type="number" min="0" max="168" value="' + c.cancelWindowH + '"></div>' +
-        '<div><label for="mx">מקסימום תורים עתידיים לטלפון</label><input id="mx" type="number" min="1" max="20" value="' + c.maxFuturePerPhone + '"></div></div>' +
-        '<h3>טקסטים בעמוד הזימון</h3><div><label for="t-address">כתובת</label><input id="t-address" maxlength="600" value="' + esc(c.texts.address) + '"></div>' +
-        '<div data-mt="10"><label for="t-prep">לפני שמגיעים</label><textarea id="t-prep" maxlength="600">' + esc(c.texts.prep) + '</textarea></div>' +
-        '<div data-mt="10"><label for="t-policy">מדיניות ביטול</label><textarea id="t-policy" maxlength="600">' + esc(c.texts.policy) + '</textarea></div></section>' +
-        '<div class="ad-save-bar" id="save-bar"><span>יש שינויים שלא נשמרו</span><button class="ad-btn pink" type="button" id="save-cfg">שמירת השינויים</button></div>');
+      var pane = function (id, html) { return '<section class="ad-card ad-set-pane" id="set-' + id + '" role="tabpanel"' + (S.hsec === id ? '' : ' hidden') + '>' + html + '</section>'; };
+      var N = function (id, label, hint, attrs, val) { return '<div class="ad-field"><label for="' + id + '">' + label + '</label><input id="' + id + '" type="number" inputmode="decimal" ' + attrs + ' value="' + val + '"><small>' + hint + '</small></div>'; };
+      setMain('<div class="ad-set"><nav class="ad-set-nav" role="tablist" aria-label="נושאי ההגדרות">' + SECS.map(function (s) {
+        return '<button type="button" role="tab" data-sec="' + s[0] + '" aria-selected="' + (S.hsec === s[0]) + '"><b>' + s[1] + '</b><small>' + s[2] + '</small></button>';
+      }).join('') + '</nav><div class="ad-set-body"><p class="ad-autosave" id="cfg-state" role="status">' + ic('check') + '<span>כל שינוי נשמר מעצמו</span></p>' +
+        pane('hrs', '<h2>שעות התחלה קבועות</h2><p class="ad-hint">בכל יום – השעות שבהן אפשר להתחיל טיפול. יום בלי שעות = סגור. להוספה: בוחרים שעה ולוחצים +.</p><div class="ad-hours" id="hours-box"></div>' +
+          '<div class="ad-row" data-mt="12"><button class="ad-btn ghost sm" type="button" id="copy-sun">העתקת השעות של יום ראשון לימים ב׳–ה׳</button></div>') +
+        pane('rules', '<h2>כללי זימון</h2><p class="ad-hint">מה מותר ללקוחה לעשות לבד בעמוד הזימון.</p><div class="ad-fields">' +
+          N('hz', 'כמה ימים קדימה אפשר לקבוע', 'בין 7 ל-365 ימים', 'min="7" max="365"', c.horizonDays) +
+          N('ml', 'לפחות כמה שעות לפני התור', 'למשל 3: אי אפשר לקבוע תור שמתחיל בעוד פחות מ-3 שעות', 'min="0" max="48" step="0.5"', c.minLeadMin / 60) +
+          N('cw', 'ביטול או הזזה עצמיים עד (שעות לפני)', 'אחרי זה הלקוחה צריכה לפנות אלייך', 'min="0" max="168"', c.cancelWindowH) +
+          N('mx', 'מקסימום תורים עתידיים לטלפון', 'כמה תורים פתוחים מותר לאותו מספר', 'min="1" max="20"', c.maxFuturePerPhone) + '</div>') +
+        pane('texts', '<h2>טקסטים ללקוחה</h2><p class="ad-hint">מופיעים בעמוד הזימון, בעמוד התור האישי ובהודעות הוואטסאפ.</p>' +
+          '<div><label for="t-address">כתובת</label><input id="t-address" maxlength="600" value="' + esc(c.texts.address) + '"></div>' +
+          '<div data-mt="10"><label for="t-prep">לפני שמגיעים</label><textarea id="t-prep" maxlength="600" rows="3">' + esc(c.texts.prep) + '</textarea></div>' +
+          '<div data-mt="10"><label for="t-policy">מדיניות ביטול</label><textarea id="t-policy" maxlength="600" rows="3">' + esc(c.texts.policy) + '</textarea></div>') +
+        '</div></div>');
       drawHours();
+      var stateEl = document.getElementById('cfg-state'), timer = null, busy = false, again = false;
+      function state(kind, text) { stateEl.className = 'ad-autosave ' + kind; stateEl.querySelector('span').textContent = text; }
+      var v = function (id) { return document.getElementById(id).value; };
+      function save() {
+        if (!document.getElementById('cfg-state')) return;
+        if (busy) { again = true; return; }
+        var nums = { horizonDays: +v('hz'), minLeadMin: Math.round(+v('ml') * 60), cancelWindowH: +v('cw'), maxFuturePerPhone: +v('mx') };
+        var bad = !(Number.isInteger(nums.horizonDays) && nums.horizonDays >= 7 && nums.horizonDays <= 365) ? 'hz' : !(nums.minLeadMin >= 0 && nums.minLeadMin <= 2880) ? 'ml' :
+          !(Number.isInteger(nums.cancelWindowH) && nums.cancelWindowH >= 0 && nums.cancelWindowH <= 168) ? 'cw' : !(Number.isInteger(nums.maxFuturePerPhone) && nums.maxFuturePerPhone >= 1 && nums.maxFuturePerPhone <= 20) ? 'mx' : '';
+        main().querySelectorAll('.ad-field.bad').forEach(function (x) { x.classList.remove('bad'); });
+        if (bad) { document.getElementById(bad).closest('.ad-field').classList.add('bad'); state('bad', 'לא נשמר: אחד המספרים בכללי הזימון מחוץ לטווח'); return; }
+        busy = true; state('busy', 'שומרת…');
+        api('config', { config: Object.assign({ hours: c.hours, texts: { address: v('t-address'), prep: v('t-prep'), policy: v('t-policy') } }, nums) }).then(function (x) {
+          busy = false;
+          if (!x.ok) { state('bad', 'לא נשמר. ' + errMsg(x)); return; }
+          S.settings = null;
+          if (again) { again = false; return save(); }
+          S.dirty = false; state('ok', 'נשמר');
+        });
+      }
+      function queue(now) { S.dirty = true; state('busy', 'שומרת…'); clearTimeout(timer); timer = setTimeout(save, now ? 0 : 800); }
       function addTime(d) {
         var inp = main().querySelector('[data-in="' + d + '"]'), m = toMin(inp.value);
         if (isNaN(m)) { toast('בחרי שעה ואז +'); inp.focus(); return; }
         if (c.hours[d].indexOf(m) > -1) { toast('השעה כבר קיימת'); return; }
         c.hours[d].push(m); c.hours[d].sort(function (x, y) { return x - y; });
-        drawHours(); dirty(true);
+        drawHours(); queue(true);
         main().querySelector('[data-in="' + d + '"]').focus();
       }
       main().addEventListener('click', function (e) {
-        var del = e.target.closest('[data-del]'), add = e.target.closest('[data-add]');
-        if (del) { var p = del.dataset.del.split(':'); c.hours[+p[0]].splice(+p[1], 1); drawHours(); dirty(true); return; }
-        if (add) return addTime(+add.dataset.add);
-        if (e.target.id === 'copy-sun') { for (var d = 1; d <= 4; d++) c.hours[d] = c.hours[0].slice(); drawHours(); dirty(true); toast('הועתק – אל תשכחי לשמור'); return; }
-        if (e.target.id === 'save-cfg') {
-          var v = function (id) { return document.getElementById(id).value; };
-          var nums = { horizonDays: +v('hz'), minLeadMin: Math.round(+v('ml') * 60), cancelWindowH: +v('cw'), maxFuturePerPhone: +v('mx') };
-          if (!(nums.horizonDays >= 7 && nums.horizonDays <= 365) || !(nums.minLeadMin >= 0 && nums.minLeadMin <= 2880) || !(nums.cancelWindowH >= 0 && nums.cancelWindowH <= 168) || !(nums.maxFuturePerPhone >= 1 && nums.maxFuturePerPhone <= 20)) {
-            toast('אחד המספרים בכללי הזימון מחוץ לטווח'); return;
-          }
-          e.target.disabled = true;
-          api('config', { config: Object.assign({ hours: c.hours, texts: { address: v('t-address'), prep: v('t-prep'), policy: v('t-policy') } }, nums) }).then(function (x) {
-            e.target.disabled = false;
-            if (!x.ok) return toast(errMsg(x));
-            S.settings = null; dirty(false); toast('נשמר ✓');
-          });
+        var sec = e.target.closest('[data-sec]'), del = e.target.closest('[data-del]'), add = e.target.closest('[data-add]');
+        if (sec) {
+          S.hsec = sec.dataset.sec;
+          main().querySelectorAll('[data-sec]').forEach(function (b) { b.setAttribute('aria-selected', b === sec); });
+          main().querySelectorAll('.ad-set-pane').forEach(function (p) { p.hidden = p.id !== 'set-' + S.hsec; });
+          sec.scrollIntoView({ inline: 'center', block: 'nearest' });
+          return;
         }
+        if (del) { var p = del.dataset.del.split(':'); c.hours[+p[0]].splice(+p[1], 1); drawHours(); queue(true); return; }
+        if (add) return addTime(+add.dataset.add);
+        if (e.target.id === 'copy-sun') { for (var d = 1; d <= 4; d++) c.hours[d] = c.hours[0].slice(); drawHours(); queue(true); }
       });
       main().addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset.in != null) { e.preventDefault(); addTime(+e.target.dataset.in); } });
-      main().addEventListener('input', function (e) { if (e.target.dataset.in == null) dirty(true); });
+      main().addEventListener('input', function (e) { if (e.target.dataset.in == null && e.target.closest('.ad-set-pane')) queue(); });
     });
   }
 
@@ -958,7 +1051,16 @@
     var SVC_ERR = { last_service: 'חייב להישאר טיפול אחד לפחות. אפשר לכבות אותו במקום למחוק.', service_booked: 'יש תורים עתידיים לטיפול הזה, ולכן אי אפשר למחוק אותו. אפשר לכבות אותו, והוא לא יופיע בעמוד הזימון.', service_voucher: 'יש שובר פעיל לטיפול הזה, ולכן אי אפשר למחוק אותו. אפשר לכבות אותו במקום.', image: 'התמונה לא נשמרה. נסי תמונה אחרת (JPG או PNG).' };
     var svcMsg = function (x) { return SVC_ERR[x.error] || errMsg(x); };
     var pic = function (s) { return /^data:image\//.test(s.image || '') ? s.image : '../../assets/img/' + (s.image || 'svc-reflex.webp'); };
-    var meta = function (s) { return s.durationMin + ' דק׳' + (s.price == null ? '' : ' · ' + s.price + ' ₪'); };
+    var cnt = null, live = {};
+    var meta = function (s) { return s.durationMin + ' דק׳' + (s.price == null ? '' : ' · ' + s.price + ' ₪') + (cnt ? ' · ' + (cnt[s.id] ? nApp(cnt[s.id]) + ' החודש' : 'אין תורים החודש') : ''); };
+    /* the booking page's first step, as the client sees it: active treatments, in order, with what is being typed right now */
+    function previewHtml(list) {
+      var ul = document.getElementById('svcs'), ids = ul ? Array.prototype.map.call(ul.children, function (x) { return x.dataset.id; }) : list.map(function (s) { return s.id; });
+      var on = ids.map(function (id) { var s = list.filter(function (x) { return x.id === id; })[0]; return s && Object.assign({}, s, live[id]); }).filter(function (s) { return s && s.active; });
+      return '<div class="ad-phone"><p class="o">שלב 1 מתוך 4</p><h3>איזה טיפול מתאים לך היום?</h3>' + (on.map(function (s) {
+        return '<div class="c"><img src="' + esc(pic(s)) + '" alt=""><div><b>' + esc(s.name) + '</b><em>' + s.durationMin + ' דק׳ · ' + (s.price != null ? '₪' + s.price : 'בתיאום') + '</em><span>' + esc(s.blurb || '') + '</span></div></div>';
+      }).join('') || '<p class="e">אין טיפולים פתוחים לזימון. כרגע הלקוחה לא יכולה לקבוע תור.</p>') + '</div>';
+    }
     function card(s, open) {
       return '<li class="ad-svc' + (s.active ? '' : ' off') + (open ? ' open' : '') + '" data-id="' + esc(s.id) + '"><div class="ad-svc-top">' +
         '<button type="button" class="ad-svc-grip" aria-label="שינוי סדר: גרירה, או חץ למעלה ולמטה">' + ic('grip') + '</button>' +
@@ -978,13 +1080,27 @@
     }
     function draw(list, openId) {
       setMain('<div class="ad-svc-head"><p class="ad-hint">כל שינוי נשמר מעצמו. גוררים את הידית כדי לשנות את הסדר בעמוד הזימון. טיפול כבוי לא מופיע שם, ותורים שכבר נקבעו לא משתנים.</p>' +
-        '<button class="ad-btn" type="button" id="svc-new">' + ic('plus') + 'טיפול חדש</button></div>' +
-        '<ul class="ad-svcs" id="svcs">' + list.map(function (s) { return card(s, s.id === openId); }).join('') + '</ul><input type="file" id="svc-file" accept="image/*" hidden>');
+        '<div class="ad-row"><button class="ad-btn ghost ad-prev-btn" type="button" id="svc-prev-open">' + ic('eye') + 'כך הלקוחה רואה</button><button class="ad-btn" type="button" id="svc-new">' + ic('plus') + 'טיפול חדש</button></div></div>' +
+        '<div class="ad-svc-wrap"><ul class="ad-svcs" id="svcs">' + list.map(function (s) { return card(s, s.id === openId); }).join('') + '</ul>' +
+        '<aside class="ad-prev" aria-label="תצוגה מקדימה של עמוד הזימון"><p class="ad-prev-h">' + ic('eye') + 'כך הלקוחה רואה · מתעדכן תוך כדי הקלדה</p><div id="svc-prev"></div></aside></div><input type="file" id="svc-file" accept="image/*" hidden>');
       var ul = document.getElementById('svcs'), file = document.getElementById('svc-file'), picFor = null;
+      var preview = function () { var p = document.getElementById('svc-prev'); if (p) p.innerHTML = previewHtml(list); };
+      preview();
+      document.getElementById('svc-prev-open').onclick = function () {
+        var d = dialog('כך הלקוחה רואה', '<div class="ad-prev in-dlg">' + previewHtml(list) + '</div>', function () {}, { noOk: true, cancel: 'סגירה' });
+        d.classList.add('ad-dlg-prev');
+      };
+      if (!cnt) {
+        get('appointments', { from: S.today.slice(0, 7) + '-01', to: monthEnd(S.today.slice(0, 7)) }).then(function (r) {
+          if (!r.ok || !document.getElementById('svcs')) return;
+          cnt = {}; r.appointments.forEach(function (a) { if (confirmed(a)) cnt[a.serviceId] = (cnt[a.serviceId] || 0) + 1; });
+          Array.prototype.forEach.call(document.getElementById('svcs').children, function (li) { var s = list.filter(function (x) { return x.id === li.dataset.id; })[0]; if (s) li.querySelector('.ad-svc-ttl span').textContent = meta(s); });
+        });
+      }
       document.getElementById('svc-new').onclick = function () {
         api('service', { service: { name: 'טיפול חדש', active: false } }).then(function (x) {
           if (!x.ok) return toast(svcMsg(x));
-          S.settings = null; list.push(x.service); draw(list, x.service.id);
+          S.settings = null; live = {}; list.push(x.service); draw(list, x.service.id);
           var inp = document.getElementById('n-' + x.service.id); if (inp) { inp.focus(); inp.select(); }
           toast('נוסף טיפול חדש. הוא כבוי עד שתדליקי אותו ✓');
         });
@@ -992,7 +1108,7 @@
       file.onchange = function () {
         var f = file.files[0], li = picFor; file.value = '';
         if (!f || !li) return;
-        shrink(f).then(function (url) { li.querySelector('.ad-svc-pic img').src = url; li._save({ image: url }); }, function () { toast(SVC_ERR.image); });
+        shrink(f).then(function (url) { li.querySelector('.ad-svc-pic img').src = url; li._save({ image: url }); live[li.dataset.id] = Object.assign(live[li.dataset.id] || {}, { image: url }); preview(); }, function () { toast(SVC_ERR.image); });
       };
       Array.prototype.forEach.call(ul.children, function (li) { wire(li); });
 
@@ -1006,7 +1122,7 @@
             busy = false;
             if (!x.ok) { state.textContent = 'לא נשמר'; state.className = 'ad-svc-state bad'; toast(svcMsg(x)); }
             else {
-              Object.assign(cur(), x.service); S.settings = null;
+              Object.assign(cur(), x.service); S.settings = null; if (!pending) { delete live[id]; preview(); }
               li.querySelector('.ad-svc-ttl b').textContent = x.service.name; li.querySelector('.ad-svc-ttl span').textContent = meta(x.service);
               li.classList.toggle('off', !x.service.active);
               if (!pending) { state.innerHTML = ic('check') + 'נשמר'; state.className = 'ad-svc-state ok'; }
@@ -1023,9 +1139,10 @@
           var el = e.target, v = el.value;
           if (el.name === 'name' && !v.trim()) { state.textContent = 'צריך שם לטיפול'; state.className = 'ad-svc-state bad'; return; }
           var p = {}; p[el.name] = el.name === 'price' ? (v === '' ? null : +v) : el.name === 'durationMin' ? +v : v; li._save(p, el.tagName === 'SELECT');
+          live[id] = Object.assign(live[id] || {}, p); preview();
         });
         form.addEventListener('submit', function (e) { e.preventDefault(); });
-        li.querySelector('[name="active"]').onchange = function () { li._save({ active: this.checked }, true); };
+        li.querySelector('[name="active"]').onchange = function () { li._save({ active: this.checked }, true); live[id] = Object.assign(live[id] || {}, { active: this.checked }); preview(); };
         var toggle = function () { var on = !li.classList.contains('open'); li.classList.toggle('open', on); li.querySelector('.ad-svc-ttl').setAttribute('aria-expanded', on ? 'true' : 'false'); };
         li.querySelector('.ad-svc-ttl').onclick = toggle; li.querySelector('.ad-svc-open').onclick = toggle;
         var choose = function () { picFor = li; file.click(); };
@@ -1035,7 +1152,7 @@
             if (!go) return;
             api('serviceDelete', { id: id }).then(function (x) {
               if (!x.ok) return toast(svcMsg(x));
-              S.settings = null; list.splice(list.indexOf(cur()), 1); li.remove(); toast('הטיפול נמחק ✓');
+              S.settings = null; list.splice(list.indexOf(cur()), 1); li.remove(); preview(); toast('הטיפול נמחק ✓');
             });
           });
         };
@@ -1044,7 +1161,7 @@
         var saveOrder = function () {
           var ids = Array.prototype.map.call(ul.children, function (x) { return x.dataset.id; });
           if (ids.join() === list.map(function (s) { return s.id; }).join()) return;
-          list.sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id); });
+          list.sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id); }); preview();
           api('serviceOrder', { ids: ids }).then(function (x) { if (!x.ok) return toast(svcMsg(x)); S.settings = null; toast('הסדר נשמר ✓'); });
         };
         grip.addEventListener('pointerdown', function (e) {
@@ -1096,42 +1213,26 @@
     });
   }
 
-  /* ---------- vouchers ---------- */
+  /* ---------- vouchers: each one a gift card; the form opens from "+ שובר חדש" ---------- */
+  function vExpired(v) { return v.status === 'expired' || (v.status === 'active' && v.expiresOn && v.expiresOn < S.today); }
+  function vState(v) { return vExpired(v) ? 'expired' : v.status; }
   function vouchers() {
     Promise.all([get('vouchers'), loadSettings()]).then(function (res) {
       var r = res[0]; if (!r.ok) return failView(r, vouchers);
       S.today = r.today;
       S.vouchers = r.vouchers; S.vnames = {}; r.services.forEach(function (s) { S.vnames[s.id] = s.name; });
-      var nv = S.newVoucher; S.newVoucher = null;
-      setMain('<section class="ad-card"><h2>שובר מתנה חדש</h2><form id="vf"><div class="ad-row">' +
-        '<div><label for="v-s">טיפול</label><select id="v-s" name="svc">' + serviceOptions('', true) + '</select></div>' +
-        '<div><label for="v-r">שם המקבלת</label><input id="v-r" name="rc" maxlength="60"></div>' +
-        '<div><label for="v-e">בתוקף עד</label><input id="v-e" name="exp" type="date" min="' + r.today + '" value="' + addDays(r.today, 365) + '"></div></div>' +
-        '<div data-mt="10"><label for="v-n">הערה פנימית (מי קנתה, איך שולם)</label><input id="v-n" name="note" maxlength="200"></div>' +
-        '<p data-mt="12"><button class="ad-btn pink">יצירת קוד</button></p></form>' +
-        (nv ? '<div class="ad-new-v" role="status"><p>נוצר הקוד <span class="ad-code">' + esc(nv.code) + '</span>' + (nv.recipient ? ' עבור ' + esc(nv.recipient) : '') + '</p>' +
-          '<div class="ad-row" data-mt="8"><button class="ad-btn ghost sm" type="button" data-vcopy="' + esc(nv.code) + '">העתקת הודעה לשליחה</button><button class="ad-btn ghost sm" type="button" data-ccopy="' + esc(nv.code) + '">העתקת הקוד בלבד</button></div></div>' : '') +
-        '</section><section class="ad-card"><h2>השוברים</h2><div class="ad-filters"><input type="search" id="vq" placeholder="חיפוש לפי קוד או שם" aria-label="חיפוש שוברים" value="' + esc(S.vq) + '">' +
-        '<select id="vs" aria-label="סינון לפי מצב"><option value="active">פעילים</option><option value="all">הכול</option><option value="redeemed">מומשו</option><option value="expired">פג תוקף</option><option value="cancelled">בוטלו</option></select></div><div class="ad-list" id="vlist"></div></section>');
-      document.getElementById('vs').value = S.vstatus;
+      setMain('<div class="ad-vhead"><div class="ad-pills" role="group" aria-label="סינון לפי מצב" id="vpills"></div>' +
+        '<input type="search" id="vq" placeholder="חיפוש לפי קוד או שם" aria-label="חיפוש שוברים" value="' + esc(S.vq) + '">' +
+        '<button class="ad-btn pink" type="button" id="v-new">' + ic('plus') + 'שובר חדש</button></div><div class="ad-vgrid" id="vlist"></div>');
       document.getElementById('vq').oninput = function (e) { S.vq = e.target.value; drawVouchers(); };
-      document.getElementById('vs').onchange = function (e) { S.vstatus = e.target.value; drawVouchers(); };
       drawVouchers();
-      var vf = document.getElementById('vf');
-      vf.onsubmit = function (e) {
-        e.preventDefault();
-        var btn = vf.querySelector('button'); btn.disabled = true;
-        api('voucher', { serviceId: vf.svc.value || null, recipient: vf.rc.value, expiresOn: vf.exp.value, note: vf.note.value }).then(function (x) {
-          btn.disabled = false;
-          if (!x.ok) return toast(errMsg(x));
-          S.newVoucher = x.voucher; S.vstatus = 'active'; S.vq = '';
-          toast('השובר נוצר'); vouchers();
-        });
-      };
       if (main().dataset.bound) return;
       main().dataset.bound = '1';
       main().addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
+        var det = b.closest('details'); if (det && !b.matches('summary')) det.open = false;
+        if (b.id === 'v-new') return newVoucher();
+        if (b.dataset.vpill) { S.vstatus = b.dataset.vpill; return drawVouchers(); }
         if (b.dataset.vcopy) return copy(voucherText(b.dataset.vcopy), 'ההודעה הועתקה');
         if (b.dataset.ccopy) return copy(b.dataset.ccopy, 'הקוד הועתק');
         if (b.dataset.vs) {
@@ -1143,6 +1244,18 @@
       });
     });
   }
+  function newVoucher() {
+    dialog('שובר מתנה חדש', '<div><label for="v-s">טיפול</label><select id="v-s" name="svc">' + serviceOptions('', true) + '</select></div>' +
+      '<div class="ad-row"><div><label for="v-r">שם המקבלת</label><input id="v-r" name="rc" maxlength="60" autocomplete="off"></div>' +
+      '<div><label for="v-e">בתוקף עד</label><input id="v-e" name="exp" type="date" min="' + S.today + '" value="' + addDays(S.today, 365) + '"></div></div>' +
+      '<div><label for="v-n">הערה פנימית (מי קנתה, איך שולם)</label><input id="v-n" name="note" maxlength="200"></div>', function (f) {
+      return api('voucher', { serviceId: f.svc.value || null, recipient: f.rc.value, expiresOn: f.exp.value, note: f.note.value }).then(function (x) {
+        if (!x.ok) return errMsg(x);
+        S.newVoucher = x.voucher.code; S.vstatus = 'active'; S.vq = '';
+        toast('השובר נוצר ✓'); if (S.tab === 'vouchers') vouchers();
+      });
+    }, { ok: 'יצירת השובר' });
+  }
   function voucherText(code) {
     var v = (S.vouchers || []).filter(function (x) { return x.code === code; })[0] || {};
     return 'שובר מתנה' + (v.serviceId && S.vnames[v.serviceId] ? ' ל' + S.vnames[v.serviceId] : ' לטיפול') + ' אצל דבי מנחם 🌿' + (v.recipient ? '\nעבור: ' + v.recipient : '') +
@@ -1150,19 +1263,30 @@
   }
   function copy(text, ok) { navigator.clipboard.writeText(text).then(function () { toast(ok); }, function () { toast('לא הצלחתי להעתיק'); }); }
   function drawVouchers() {
-    var q = S.vq.trim().toLowerCase();
-    var list = S.vouchers.filter(function (v) {
-      if (S.vstatus !== 'all' && v.status !== S.vstatus) return false;
+    var q = S.vq.trim().toLowerCase(), all = S.vouchers, cnt = { active: 0, redeemed: 0, expired: 0, cancelled: 0 };
+    all.forEach(function (v) { cnt[vState(v)]++; });
+    document.getElementById('vpills').innerHTML = [['active', 'פעילים'], ['redeemed', 'מומשו'], ['expired', 'פג תוקף'], ['cancelled', 'בוטלו'], ['all', 'הכול']].map(function (p) {
+      return '<button type="button" data-vpill="' + p[0] + '" aria-pressed="' + (S.vstatus === p[0]) + '">' + p[1] + ' <i>' + (p[0] === 'all' ? all.length : cnt[p[0]]) + '</i></button>';
+    }).join('');
+    var list = all.filter(function (v) {
+      if (S.vstatus !== 'all' && vState(v) !== S.vstatus) return false;
       return !q || v.code.toLowerCase().indexOf(q) > -1 || String(v.recipient || '').toLowerCase().indexOf(q) > -1 || String(v.note || '').toLowerCase().indexOf(q) > -1;
     });
+    var fresh = S.newVoucher;
+    if (fresh) list.sort(function (a, b) { return (b.code === fresh) - (a.code === fresh); });
     document.getElementById('vlist').innerHTML = list.map(function (v) {
-      var ops = '<button class="ad-btn sm ghost" type="button" data-vcopy="' + esc(v.code) + '">העתקת הודעה</button>' + (v.status === 'active'
-        ? '<button class="ad-btn sm ghost" type="button" data-vs="redeemed" data-code="' + esc(v.code) + '">מומש</button><button class="ad-btn sm danger" type="button" data-vs="cancelled" data-code="' + esc(v.code) + '">ביטול</button>'
-        : v.status !== 'expired' ? '<button class="ad-btn sm ghost" type="button" data-vs="active" data-code="' + esc(v.code) + '">החזרה לפעיל</button>' : '');
-      return '<div class="ad-v"><span><span class="ad-code">' + esc(v.code) + '</span> <span class="ad-tag ' + (v.status === 'active' ? '' : 'pink') + '">' + V_STATUS[v.status] + '</span><br>' +
-        esc(v.serviceId ? S.vnames[v.serviceId] || v.serviceId : 'כל טיפול') + (v.recipient ? ' · ' + esc(v.recipient) : '') + ' · עד ' + (v.expiresOn ? dFull(v.expiresOn) : '—') +
-        (v.note ? '<br><small>' + esc(v.note) + '</small>' : '') + '</span><span class="ops">' + ops + '</span></div>';
-    }).join('') || '<p class="ad-empty">' + (S.vouchers.length ? 'אין שוברים שמתאימים לסינון.' : 'עוד אין שוברים.') + '</p>';
+      var st = vState(v), code = esc(v.code), left = v.expiresOn ? Math.round((new Date(v.expiresOn + 'T00:00:00Z') - new Date(S.today + 'T00:00:00Z')) / 86400000) : null;
+      var soon = st === 'active' && left != null && left <= 30;
+      var menu = '<button class="ad-btn sm ghost" type="button" data-vcopy="' + code + '">' + ic('copy') + 'העתקת ההודעה המלאה</button>' + (st === 'active'
+        ? '<button class="ad-btn sm ghost" type="button" data-vs="redeemed" data-code="' + code + '">' + ic('check') + 'סימון כמומש</button><button class="ad-btn sm danger" type="button" data-vs="cancelled" data-code="' + code + '">' + ic('x') + 'ביטול השובר</button>'
+        : st !== 'expired' ? '<button class="ad-btn sm ghost" type="button" data-vs="active" data-code="' + code + '">' + ic('undo') + 'החזרה לפעיל</button>' : '');
+      return '<article class="ad-gift ' + st + (v.code === fresh ? ' fresh' : '') + '"><div class="top"><small>שובר מתנה · דבי מנחם</small><b dir="ltr">' + code + '</b><em>' + esc(v.serviceId ? S.vnames[v.serviceId] || v.serviceId : 'כל טיפול') + '</em></div>' +
+        '<div class="bot"><p>' + (v.recipient ? 'עבור ' + esc(v.recipient) + ' · ' : '') + 'עד ' + (v.expiresOn ? dFull(v.expiresOn) : '—') + '</p><span class="ad-st ' + ({ active: 'ok', redeemed: 'done', expired: 'red', cancelled: 'red' })[st] + '">' + V_STATUS[st] + '</span>' +
+        (soon ? '<small class="soon">' + (left <= 0 ? 'פג היום' : left === 1 ? 'פג מחר' : 'פג בעוד ' + left + ' ימים') + '</small>' : '') + (v.note ? '<small>' + esc(v.note) + '</small>' : '') + '</div>' +
+        '<div class="act">' + (st === 'active' ? '<a class="ad-btn sm wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=' + encodeURIComponent(voucherText(v.code)) + '">' + ic('chat') + 'שליחה בוואטסאפ</a>' : '') +
+        '<button class="ad-btn sm ghost" type="button" data-ccopy="' + code + '">' + ic('copy') + 'העתקת קוד</button>' +
+        '<details class="ad-more"><summary class="ad-btn sm ghost" aria-label="פעולות נוספות" title="פעולות נוספות">' + ic('more') + '</summary><div>' + menu + '</div></details></div></article>';
+    }).join('') || '<p class="ad-empty ad-empty-big">' + (all.length ? 'אין שוברים שמתאימים לסינון.' : 'עוד אין שוברים. לוחצים על "שובר חדש" כדי ליצור את הראשון.') + '</p>';
   }
 
   /* ---------- new online bookings: badge, banner, polling ---------- */
@@ -1497,50 +1621,61 @@
     });
   }
 
-  /* ---------- income report ---------- */
+  /* ---------- income: the numbers that matter, the trend, and where the money comes from ---------- */
   function report() {
     if (!S.today) return loadSettings().then(function (r) { if (r.ok) report(); else failView(r, report); });
     if (!S.rmonth) S.rmonth = S.today.slice(0, 7);
     var from = addMonths(S.rmonth, -5) + '-01', to = monthEnd(S.rmonth);
     get('appointments', { from: from, to: to }).then(function (r) {
       if (!r.ok) return failView(r, report);
-      S.rdata = r.appointments; drawReport();
+      S.nowMin = r.nowMin || 0; S.rdata = r.appointments; drawReport();
     });
   }
   function drawReport() {
-    var ym = S.rmonth, all = S.rdata, cur = all.filter(function (a) { return a.date.slice(0, 7) === ym; });
-    var conf = cur.filter(function (a) { return a.status === 'confirmed'; });
+    var ym = S.rmonth, all = S.rdata, inM = function (m) { return all.filter(function (a) { return a.date.slice(0, 7) === m; }); };
+    var cur = inM(ym), conf = cur.filter(confirmed), prev = inM(addMonths(ym, -1)).filter(confirmed);
     var done = conf.filter(isPast), ahead = conf.filter(function (a) { return !isPast(a); });
     var sum = function (l) { return l.reduce(function (n, a) { return n + (a.price || 0); }, 0); };
-    var money = function (n) { return n.toLocaleString('he-IL') + ' ₪'; };
+    var paid = function (l) { return l.filter(function (a) { return a.price; }); }, avg = function (l) { var p = paid(l); return p.length ? Math.round(sum(p) / p.length) : null; };
     var vouch = conf.filter(function (a) { return a.voucherCode; }).length;
-    var canc = cur.filter(function (a) { return a.status === 'cancelled'; }).length, ns = cur.filter(function (a) { return a.status === 'no_show'; }).length;
+    var canc = cur.filter(function (a) { return a.status === 'cancelled'; }).length, nsL = cur.filter(function (a) { return a.status === 'no_show'; }), ns = nsL.length;
     var clients = {}; conf.forEach(function (a) { clients[a.phone] = 1; });
     var bySvc = {};
     conf.forEach(function (a) { var k = a.serviceName; bySvc[k] = bySvc[k] || { n: 0, sum: 0 }; bySvc[k].n++; bySvc[k].sum += a.price || 0; });
     var months = []; for (var i = 5; i >= 0; i--) months.push(addMonths(ym, -i));
-    var totals = months.map(function (m) { return sum(all.filter(function (a) { return a.status === 'confirmed' && a.date.slice(0, 7) === m; })); });
+    var totals = months.map(function (m) { return sum(inM(m).filter(confirmed)); });
     var max = Math.max.apply(null, totals.concat([1]));
     var isCur = ym === S.today.slice(0, 7), isFuture = ym > S.today.slice(0, 7);
+    var total = sum(conf), pTotal = sum(prev), delta = pTotal ? Math.round((total - pTotal) / pTotal * 100) : null, pName = MONTHS[+addMonths(ym, -1).slice(5, 7) - 1];
+    var a1 = avg(conf), a0 = avg(prev), held = done.length + ns, nsPct = held ? Math.round(ns / held * 100) : 0;
+    var K = function (b, label, em, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><b>' + b + '</b><span>' + label + '</span><em>' + (em || '') + '</em></div>'; };
+    var keys = Object.keys(bySvc).sort(function (a, b) { return bySvc[b].sum - bySvc[a].sum || bySvc[b].n - bySvc[a].n; });
     setMain('<div class="ad-week"><button class="ad-btn ghost sm" type="button" data-rm="-1" aria-label="חודש קודם">' + ic('prev') + '</button><strong>' + monthName(ym) + '</strong>' +
       '<button class="ad-btn ghost sm" type="button" data-rm="1" aria-label="חודש הבא">' + ic('next') + '</button></div>' +
-      '<div class="ad-stats ad-rep"><div><b>' + money(sum(done)) + '</b><span>' + (isFuture ? 'הכנסות' : 'הכנסות מטיפולים שהתקיימו') + '</span></div>' +
-      (ahead.length ? '<div><b>' + money(sum(ahead)) + '</b><span>צפוי עוד החודש (' + (ahead.length === 1 ? 'תור אחד' : ahead.length + ' תורים') + ')</span></div>' : '') +
-      '<div><b>' + conf.length + '</b><span>' + (isCur ? 'טיפולים בחודש (כולל מה שעוד לפנינו)' : 'טיפולים בחודש') + '</span></div><div><b>' + Object.keys(clients).length + '</b><span>לקוחות שונות</span></div></div>' +
-      '<section class="ad-card"><h2>לפי טיפול</h2>' + (Object.keys(bySvc).length ? '<table class="ad-table"><thead><tr><th>טיפול</th><th>תורים</th><th>הכנסה</th></tr></thead><tbody>' +
-        Object.keys(bySvc).sort(function (a, b) { return bySvc[b].sum - bySvc[a].sum; }).map(function (k) { return '<tr><td>' + esc(k) + '</td><td>' + bySvc[k].n + '</td><td>' + money(bySvc[k].sum) + '</td></tr>'; }).join('') +
-        '</tbody><tfoot><tr><td>סה״כ</td><td>' + conf.length + '</td><td>' + money(sum(conf)) + '</td></tr></tfoot></table>' : '<p class="ad-empty">אין תורים בחודש הזה.</p>') +
-      '<p class="ad-hint">' + (vouch ? 'מתוכם ' + vouch + ' מימושי שוברים (לא נספרים בהכנסה – השובר שולם כשנמכר). ' : '') + (canc ? canc + ' ביטולים. ' : '') + (ns ? ns + ' לא הגיעו. ' : '') +
-      'המחירים לפי המחיר שהיה בזמן הקביעה.</p></section>' +
-      '<section class="ad-card"><h2>חצי שנה אחרונה</h2><div class="ad-bars">' + months.map(function (m, i) {
-        return '<button type="button" class="ad-barcol' + (m === ym ? ' on' : '') + '" data-rgo="' + m + '"><span class="v">' + (totals[i] ? money(totals[i]) : '—') + '</span><span class="b" data-h="' + Math.round(totals[i] / max * 100) + '"></span><span class="l">' + MONTHS[+m.slice(5, 7) - 1] + '</span></button>';
-      }).join('') + '</div></section>' +
+      '<div class="ad-kpis ad-kpis-rep">' +
+      K(money(sum(done)), isFuture ? 'התקבל' : 'התקבל מטיפולים שהתקיימו', done.length ? nApp(done.length) : '', 'lead') +
+      K(money(sum(ahead)), 'צפוי עוד החודש', ahead.length ? nApp(ahead.length) : 'אין תורים קדימה') +
+      K(a1 == null ? '—' : money(a1), 'ממוצע לתור', a1 != null && a0 != null && a1 !== a0 ? '<i class="' + (a1 > a0 ? 'up' : 'down') + '">' + (a1 > a0 ? '+' : '−') + money(Math.abs(a1 - a0)) + '</i> מ' + pName : '') +
+      K(nsPct + '%', 'לא הגיעו', ns ? nApp(ns) + (sum(nsL) ? ' · ' + money(sum(nsL)) : '') : 'כולן הגיעו', ns ? 'warn' : '') + '</div>' +
+      '<div class="ad-rep2"><section class="ad-card ad-chartcard"><h2>הכנסות · חצי שנה אחרונה</h2><p class="ad-big"><b>' + money(total) + '</b><span>' + monthName(ym) + (isCur && ahead.length ? ' (כולל הצפוי)' : '') + '</span>' +
+      (delta == null ? '' : '<i class="' + (delta >= 0 ? 'up' : 'down') + '">' + (delta >= 0 ? '▲' : '▼') + ' ' + Math.abs(delta) + '% מ' + pName + '</i>') + '</p><div class="ad-bars v2">' + months.map(function (m, i) {
+        var exp = m === S.today.slice(0, 7) ? sum(inM(m).filter(confirmed).filter(function (a) { return !isPast(a); })) : m > S.today.slice(0, 7) ? totals[i] : 0;
+        return '<button type="button" class="ad-barcol' + (m === ym ? ' on' : '') + '" data-rgo="' + m + '" aria-label="' + MONTHS[+m.slice(5, 7) - 1] + ': ' + money(totals[i]) + '"><span class="v">' + (totals[i] ? money(totals[i]) : '—') + '</span>' +
+          '<span class="b" data-h="' + Math.round(totals[i] / max * 100) + '">' + (exp && totals[i] ? '<i data-h="' + Math.round(exp / totals[i] * 100) + '"></i>' : '') + '</span><span class="l">' + MONTHS[+m.slice(5, 7) - 1] + '</span></button>';
+      }).join('') + '</div><p class="ad-chart-key"><span class="solid">התקבל</span><span class="exp">צפוי (תורים שעוד לפנינו)</span></p></section>' +
+      '<section class="ad-card"><h2>מאיפה ההכנסה מגיעה</h2>' + (keys.length ? '<div class="ad-split">' + keys.map(function (k) {
+        var p = total ? Math.round(bySvc[k].sum / total * 100) : 0;
+        return '<div><span class="n">' + esc(k) + '</span><b>' + money(bySvc[k].sum) + '</b><span class="m">' + nApp(bySvc[k].n) + (total ? ' · ' + p + '%' : '') + '</span><i class="ad-meter"><i data-w="' + (total ? Math.max(p, 2) : 0) + '"></i></i></div>';
+      }).join('') + '</div><p class="ad-split-sum"><span>סה״כ ' + nApp(conf.length) + ' · ' + Object.keys(clients).length + ' לקוחות שונות</span><b>' + money(total) + '</b></p>' : '<p class="ad-empty">אין תורים בחודש הזה.</p>') +
+      '<p class="ad-hint">' + (vouch ? 'מתוכם ' + vouch + ' מימושי שוברים (לא נספרים בהכנסה – השובר שולם כשנמכר). ' : '') + (canc ? canc + ' ביטולים. ' : '') +
+      'המחירים לפי המחיר שהיה בזמן הקביעה.</p></section></div>' +
       '<div class="ad-row"><button class="ad-btn ghost" type="button" id="rep-csv">הורדת התורים של ' + MONTHS[+ym.slice(5, 7) - 1] + ' לאקסל (CSV)</button></div>');
-    main().querySelectorAll('.ad-bars .b').forEach(function (b) { b.style.height = Math.max(+b.dataset.h, 2) + '%'; });
+    main().querySelectorAll('.ad-bars [data-h]').forEach(function (b) { b.style.height = Math.max(+b.dataset.h, 2) + '%'; });
+    main().querySelectorAll('.ad-meter [data-w]').forEach(function (b) { b.style.width = b.dataset.w + '%'; });
     main().onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.rm) { S.rmonth = addMonths(S.rmonth, +b.dataset.rm); loading(); report(); }
-      else if (b.dataset.rgo) { S.rmonth = b.dataset.rgo; drawReport(); }
+      else if (b.dataset.rgo && b.dataset.rgo !== S.rmonth) { S.rmonth = b.dataset.rgo; report(); }
       else if (b.id === 'rep-csv') csv(cur, ym);
     };
   }
@@ -1553,6 +1688,107 @@
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'תורים-' + ym + '.csv';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+
+  /* ---------- search from every screen + the client card ---------- */
+  function loadClients() {
+    if (S.clients && Date.now() - S.clientsAt < 60000) return Promise.resolve({ ok: true, clients: S.clients });
+    return get('clients').then(function (r) { if (r.ok) { S.clients = r.clients; S.clientsAt = Date.now(); S.today = r.today; } return r; });
+  }
+  function findDialog() {
+    if (document.querySelector('dialog.ad-find')) return;
+    var d = document.createElement('dialog'); d.className = 'ad-find'; d.setAttribute('aria-label', 'חיפוש לקוחה');
+    d.innerHTML = '<div class="ad-find-in">' + ic('search') + '<input type="search" placeholder="שם או טלפון" aria-label="חיפוש לקוחה לפי שם או טלפון" autocomplete="off" enterkeyhint="search">' +
+      '<button class="ad-icon-btn" type="button" data-x aria-label="סגירה">' + ic('x') + '</button></div><div class="ad-find-res" aria-live="polite"><div class="ad-skel"><i></i><i></i><i></i></div></div>';
+    document.body.appendChild(d);
+    var inp = d.querySelector('input'), box = d.querySelector('.ad-find-res'), list = null;
+    function draw() {
+      if (!list) return;
+      var q = inp.value.trim().toLowerCase(), qd = q.replace(/\D/g, '').replace(/^972/, '0');
+      var key = function (c) { return c.next ? '1' + c.next.date : '0' + (c.last || ''); };
+      var res = list.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) > -1 || (qd.length >= 3 && c.phone.indexOf(qd) > -1); });
+      if (q) res.sort(function (a, b) { return (b.name.toLowerCase().indexOf(q) === 0) - (a.name.toLowerCase().indexOf(q) === 0) || a.name.localeCompare(b.name, 'he'); });
+      else res.sort(function (a, b) { var ka = key(a), kb = key(b); return ka[0] !== kb[0] ? kb[0] - ka[0] : ka[0] === '1' ? (ka < kb ? -1 : 1) : (ka < kb ? 1 : -1); });
+      var n = res.length; res = res.slice(0, q ? 30 : 8);
+      box.innerHTML = (q ? '' : '<p class="ad-find-h">' + (list.length ? 'קרובות ואחרונות' : '') + '</p>') + (res.map(function (c) {
+        var meta = (c.visits === 1 ? 'ביקור אחד' : c.visits ? c.visits + ' ביקורים' : 'עוד לא ביקרה') + (c.next ? ' · התור הבא ' + (relDay(c.next.date) || dShort(c.next.date)) + ' ' + tm(c.next.startMin) : c.last ? ' · ביקור אחרון ' + dFull(c.last) : '');
+        return '<button type="button" class="ad-find-row" data-client="' + esc(c.phone) + '"><span class="av" aria-hidden="true">' + esc(c.name.trim().charAt(0)) + '</span><span class="w"><b>' + esc(c.name) + '</b><small>' + esc(meta) + '</small></span><span class="p" dir="ltr">' + phoneFmt(c.phone) + '</span></button>';
+      }).join('') || '<p class="ad-empty">' + (list.length ? 'לא נמצאה לקוחה שמתאימה לחיפוש.' : 'עוד אין לקוחות. הן יופיעו כאן אחרי התור הראשון.') + '</p>') + (n > res.length ? '<p class="ad-find-h">ועוד ' + (n - res.length) + '. אפשר לדייק את החיפוש.</p>' : '');
+    }
+    inp.addEventListener('input', draw);
+    inp.addEventListener('keydown', function (e) {
+      var rows = box.querySelectorAll('.ad-find-row'); if (!rows.length) return;
+      if (e.key === 'Enter') { e.preventDefault(); rows[0].click(); } else if (e.key === 'ArrowDown') { e.preventDefault(); rows[0].focus(); }
+    });
+    box.addEventListener('keydown', function (e) {
+      var r = e.target.closest('.ad-find-row'); if (!r || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+      e.preventDefault(); var to = e.key === 'ArrowDown' ? r.nextElementSibling : r.previousElementSibling;
+      if (to && to.classList.contains('ad-find-row')) to.focus(); else if (e.key === 'ArrowUp') inp.focus();
+    });
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-x]')) d.close(); });
+    d.addEventListener('close', function () { d.remove(); });
+    d.showModal(); inp.focus();
+    loadClients().then(function (r) { if (!r.ok) { box.innerHTML = '<p class="ad-msg">' + esc(errMsg(r)) + '</p>'; return; } list = r.clients; draw(); });
+  }
+  function clientDrawer(phone) {
+    var old = document.querySelector('dialog.ad-drawer'); if (old) old.close();
+    var d = document.createElement('dialog'); d.className = 'ad-drawer'; d.setAttribute('aria-label', 'כרטיס לקוחה');
+    d.innerHTML = '<button class="ad-icon-btn ad-drawer-x" type="button" data-x aria-label="סגירה">' + ic('x') + '</button><div class="ad-drawer-in"><div class="ad-skel" role="status" aria-label="טוענת"><i></i><i></i><i></i></div></div>';
+    document.body.appendChild(d);
+    var box = d.querySelector('.ad-drawer-in'), timer = null, info = null;
+    d.addEventListener('click', function (e) {
+      if (e.target === d || e.target.closest('[data-x]')) return d.close();
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.op) { d.close(); return runOp(b); }
+      if (b.dataset.newfor != null && info) { d.close(); if (S.tab !== 'cal') setTab('cal'); return newAppt({ name: info.name, phone: phone }); }
+    });
+    d.addEventListener('close', function () { clearTimeout(timer); d.remove(); });
+    d.showModal();
+    get('client', { phone: phone }).then(function (r) {
+      if (!r.ok) { box.innerHTML = '<p class="ad-msg">' + esc(errMsg(r)) + '</p>'; return; }
+      S.today = r.today; S.nowMin = r.nowMin || 0;
+      var c = r.client, list = r.appointments.slice().sort(function (a, b) { return a.date === b.date ? b.startMin - a.startMin : a.date < b.date ? 1 : -1; });
+      if (!c) { box.innerHTML = '<p class="ad-empty ad-empty-big">לא נמצאו תורים למספר הזה.</p>'; return; }
+      info = c; S.xtra = list; S.cv = S.cv || {}; S.cv[phone] = c.visits;
+      var up = list.filter(function (a) { return confirmed(a) && !isPast(a); }).reverse(), hist = list.filter(function (a) { return !(confirmed(a) && !isPast(a)); });
+      var gap = '—';
+      if (c.visits >= 2) { var days = Math.round((new Date(c.last + 'T00:00:00Z') - new Date(c.first + 'T00:00:00Z')) / 86400000 / (c.visits - 1)); gap = days < 14 ? (days <= 1 ? 'יום' : days + ' ימים') : Math.round(days / 7) + ' שב׳'; }
+      var row = function (a, ops) {
+        return '<div class="ad-hrow ' + a.status + '"><span class="dt">' + (relDay(a.date) || dFull(a.date)) + '</span><span class="w"><b>' + esc(a.serviceName) + '</b><small>' + tm(a.startMin) + (a.status !== 'confirmed' ? ' · ' + A_STATUS[a.status] : '') + (a.voucherCode ? ' · שובר' : '') + (a.note ? ' · ' + esc(a.note) : '') + '</small></span>' +
+          (ops ? '<span class="o"><button class="ad-btn sm ghost" type="button" data-op="move" data-id="' + a.id + '">' + ic('move') + 'הזזה</button><button class="ad-btn sm danger" type="button" data-op="cancel" data-id="' + a.id + '">' + ic('x') + 'ביטול</button></span>' : '<span class="pr">' + (a.status === 'confirmed' && a.price ? money(a.price) : '') + '</span>') + '</div>';
+      };
+      box.innerHTML = '<header class="ad-cl-head"><span class="av" aria-hidden="true">' + esc(c.name.trim().charAt(0)) + '</span><div><h2>' + esc(c.name) + '</h2>' +
+        '<p><a href="tel:' + esc(phone) + '" dir="ltr">' + phoneFmt(phone) + '</a> · ' + (c.first ? 'לקוחה מאז ' + MONTHS[+c.first.slice(5, 7) - 1] + ' ' + c.first.slice(0, 4) : 'לקוחה חדשה') + '</p></div></header>' +
+        '<div class="ad-cl-k"><div><b>' + c.visits + '</b><span>ביקורים</span></div><div><b>' + money(c.total) + '</b><span>סה״כ שולם</span></div><div><b>' + gap + '</b><span>בין ביקור לביקור</span></div></div>' +
+        (c.noShows ? '<p class="ad-cl-warn">' + ic('userx') + (c.noShows === 1 ? 'פעם אחת לא הגיעה לתור' : c.noShows + ' פעמים לא הגיעה לתור') + '</p>' : '') +
+        '<label class="ad-cl-l" for="cl-note">הערה קבועה <span class="ad-cl-state" id="cl-state" role="status"></span></label>' +
+        '<textarea id="cl-note" rows="2" maxlength="500" placeholder="למשל: רגישות, העדפות, מה חשוב לזכור. רק את רואה את זה.">' + esc(r.note) + '</textarea>' +
+        (up.length ? '<h3>תורים קרובים</h3><div class="ad-hist">' + up.map(function (a) { return row(a, true); }).join('') + '</div>' : '') +
+        '<h3>היסטוריה</h3><div class="ad-hist">' + (hist.map(function (a) { return row(a); }).join('') || '<p class="ad-empty">עוד אין ביקורים קודמים.</p>') + '</div>' +
+        '<footer class="ad-cl-foot"><a class="ad-btn wa" target="_blank" rel="noopener noreferrer" href="' + esc(wa(phone)) + '">' + ic('chat') + 'וואטסאפ</a><button class="ad-btn" type="button" data-newfor>' + ic('plus') + 'קביעת תור חדש</button></footer>';
+      var ta = box.querySelector('#cl-note'), st = box.querySelector('#cl-state');
+      ta.addEventListener('input', function () {
+        st.textContent = 'שומרת…'; st.className = 'ad-cl-state';
+        clearTimeout(timer); timer = setTimeout(function () {
+          api('clientNote', { phone: phone, note: ta.value }).then(function (x) {
+            if (!document.body.contains(st)) return;
+            st.textContent = x.ok ? 'נשמר' : 'לא נשמר'; st.className = 'ad-cl-state ' + (x.ok ? 'ok' : 'bad'); if (x.ok) S.clients = null;
+          });
+        }, 800);
+      });
+      ta.addEventListener('blur', function () { if (timer && st.textContent === 'שומרת…') { clearTimeout(timer); api('clientNote', { phone: phone, note: ta.value }).then(function (x) { if (x.ok) S.clients = null; }); } });
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var f = e.target.closest('[data-find]'), c = e.target.closest('[data-client]');
+    if (f) return findDialog();
+    if (!c || !document.querySelector('.ad-tabs')) return;
+    var det = c.closest('details'); if (det) det.open = false;
+    var dl = c.closest('dialog'); if (dl) dl.close();
+    clientDrawer(c.dataset.client);
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'k' || e.key === 'K' || e.key === 'ל') && document.querySelector('.ad-tabs')) { e.preventDefault(); if (!document.querySelector('dialog[open]')) findDialog(); }
+  });
 
   /* ---------- boot ---------- */
   get('me').then(function (r) {

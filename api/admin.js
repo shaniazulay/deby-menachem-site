@@ -1,8 +1,8 @@
 // Admin API for Debi. Every action except `me` and `login` needs the signed session cookie.
-// GET  /api/admin?action=me|appointments|settings|vouchers|news
+// GET  /api/admin?action=me|appointments|settings|vouchers|news|clients|client
 // POST /api/admin { action: login|logout|create|status|move|config|service|reminder|seen|addBlock|removeBlock|addExtra|removeExtra|voucher|voucherStatus, ... }
 import { getStore } from '../lib/booking/store.js';
-import { arrivedAt, nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays, cleanServiceImage } from '../lib/booking/core.js';
+import { arrivedAt, nowIL, isDate, cleanName, normalizePhone, normalizeVoucher, voucherProblem, newToken, newVoucherCode, ipHash, addDays, cleanServiceImage, summarizeClients } from '../lib/booking/core.js';
 import { syncCalendar } from '../lib/booking/integrations.js';
 import { send, fail, body, query, clientIp, apptLink, sameOrigin, adminConfigured, checkPassword, isAdmin, sessionCookie, clearCookie } from '../lib/booking/http.js';
 
@@ -50,6 +50,18 @@ export default async function handler(req, res) {
         const since = seenAt || new Date(Date.now() - 3 * 86400000).toISOString();
         const list = (await store.listCreatedSince(since)).filter((a) => a.status === 'confirmed');
         return send(res, 200, { ok: true, seenAt: since, appointments: list.map((a) => ({ ...a, link: apptLink(req, a.token) })) });
+      }
+      // clients are not a table: they are read out of the appointments (2 years back, a year ahead), keyed by phone
+      if (action === 'clients' || action === 'client') {
+        const all = await store.listAppointments(addDays(now.date, -730), addDays(now.date, 400));
+        const notes = (await store.getMeta('clientNotes')) || {};
+        if (action === 'clients') return send(res, 200, { ok: true, today: now.date, clients: summarizeClients(all, now).map((c) => ({ ...c, note: notes[c.phone] || '' })) });
+        const phone = normalizePhone(input.phone);
+        if (!phone) return fail(res, 400, 'fields');
+        const mine = all.filter((a) => a.phone === phone);
+        const [rem, arr] = await Promise.all([store.getReminders(), store.getMeta('arrivals')]);
+        return send(res, 200, { ok: true, today: now.date, nowMin: now.min, client: summarizeClients(mine, now)[0] || null, note: notes[phone] || '',
+          appointments: mine.map((a) => ({ ...a, link: apptLink(req, a.token), reminderAt: rem[a.id]?.at || null, arrivedAt: arrivedAt(arr, a) })) });
       }
       if (action === 'vouchers') {
         const [vouchers, services] = await Promise.all([store.listVouchers(), store.listServices()]);
@@ -209,6 +221,15 @@ export default async function handler(req, res) {
         if (input.on === false) delete map[a.id]; else map[a.id] = { at: new Date().toISOString(), date: a.date, startMin: a.startMin, by: 'admin' };
         await store.saveMeta('arrivals', map);
         return send(res, 200, { ok: true, arrivedAt: arrivedAt(map, a) });
+      }
+      case 'clientNote': {  // a standing note about a client (e.g. a sensitivity), kept by phone
+        const phone = normalizePhone(input.phone);
+        if (!phone) return fail(res, 400, 'fields');
+        const notes = (await store.getMeta('clientNotes')) || {};
+        const note = String(input.note || '').trim().slice(0, 500);
+        if (note) notes[phone] = note; else delete notes[phone];
+        await store.saveMeta('clientNotes', notes);
+        return send(res, 200, { ok: true, note });
       }
       case 'seen': { const at = new Date().toISOString(); await store.saveMeta('seenAt', at); return send(res, 200, { ok: true, seenAt: at }); }
       case 'removeBlock': await store.removeBlock(String(input.id)); return send(res, 200, { ok: true });
