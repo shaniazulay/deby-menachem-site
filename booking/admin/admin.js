@@ -6,14 +6,14 @@
   var MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
   var V_STATUS = { active: 'פעיל', redeemed: 'מומש', expired: 'פג תוקף', cancelled: 'בוטל' };
   var A_STATUS = { confirmed: 'מאושר', cancelled: 'בוטל', no_show: 'לא הגיעה' };
-  var ERR = { auth: 'צריך להתחבר מחדש', password: 'הסיסמה לא נכונה', rate: 'יותר מדי ניסיונות עם סיסמה שגויה. נסי שוב בעוד שעה.', taken: 'השעה הזאת כבר תפוסה', fields: 'חסר או לא תקין באחד השדות', voucher: 'השובר לא תקין, כבר מומש או שפג תוקפו', voucher_service: 'השובר הזה מיועד לטיפול אחר', voucher_used: 'אי אפשר להחזיר את התור: השובר שלו כבר נוצל בתור אחר או שפג תוקפו. אפשר לקבוע תור חדש בלי שובר.', voucher_in_use: 'השובר רשום על תור פעיל. כדי לשחרר אותו – מבטלים את התור, והשובר חוזר להיות פעיל לבד.', notfound: 'התור לא נמצא – אולי כבר שונה. רענני את העמוד.', not_configured: 'ממשק הניהול עוד לא הוגדר (חסרה סיסמה בהגדרות השרת)', net: 'אין חיבור לאינטרנט', server: 'משהו השתבש. נסי שוב.' };
+  var ERR = { auth: 'צריך להתחבר מחדש', password: 'הסיסמה לא נכונה', rate: 'יותר מדי ניסיונות עם סיסמה שגויה. נסי שוב בעוד שעה.', taken: 'השעה הזאת כבר תפוסה', fields: 'חסר או לא תקין באחד השדות', voucher: 'השובר לא תקין, כבר מומש או שפג תוקפו', voucher_service: 'השובר הזה מיועד לטיפול אחר', voucher_used: 'אי אפשר להחזיר את התור: השובר שלו כבר נוצל בתור אחר או שפג תוקפו. אפשר לקבוע תור חדש בלי שובר.', voucher_in_use: 'השובר רשום על תור פעיל. כדי לשחרר אותו – מבטלים את התור, והשובר חוזר להיות פעיל לבד.', notfound: 'התור לא נמצא – אולי כבר שונה. רענני את העמוד.', not_configured: 'ממשק הניהול עוד לא הוגדר (חסרה סיסמה בהגדרות השרת)', net: 'אין חיבור לאינטרנט', remind_not_configured: 'התזכורות האוטומטיות עוד לא מחוברות: חסרים פרטי חשבון ה-SMS בהגדרות השרת', remind_failed: 'ההודעה לא נשלחה', server: 'משהו השתבש. נסי שוב.' };
   var REMINDER_KEY = 'תזכורת ליום שלפני';
   /* [id, label, short label for the phone's bottom bar, icon path] */
   var TABS = [['cal', 'יומן', 'יומן', 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4'], ['clients', 'לקוחות', 'לקוחות', 'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5'],
     ['services', 'טיפולים', 'טיפולים', 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'], ['vouchers', 'שוברי מתנה', 'שוברים', 'M4 8h16v4a2 2 0 0 0 0 4v0H4v0a2 2 0 0 0 0-4zM4 8v8M10 8v12'],
     ['report', 'הכנסות', 'הכנסות', 'M5 20V11M12 20V5M19 20v-6'], ['settings', 'הגדרות', 'הגדרות', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4']];
   /* the inner screens of "settings": [title, one line] */
-  var SETS = { hrs: ['שעות קבלה', 'שעות ההתחלה הקבועות לכל יום'], blocks: ['חסימות וחופשות', 'ימים ושעות שבהם אי אפשר לקבוע תור'], rules: ['כללי זימון', 'מה מותר ללקוחה לעשות לבד בעמוד הזימון'], texts: ['טקסטים ללקוחה', 'כתובת, הכנה ומדיניות'] };
+  var SETS = { hrs: ['שעות קבלה', 'שעות ההתחלה הקבועות לכל יום'], blocks: ['חסימות וחופשות', 'ימים ושעות שבהם אי אפשר לקבוע תור'], rules: ['כללי זימון', 'מה מותר ללקוחה לעשות לבד בעמוד הזימון'], texts: ['טקסטים ללקוחה', 'כתובת, הכנה ומדיניות'], wa: ['תזכורות אוטומטיות', 'SMS יום לפני התור. ידנית – בוואטסאפ'] };
   var DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
   /* line icons in the stroke weight of the tab icons – replace the emoji that made the UI look generic */
   var ICONS = {
@@ -47,6 +47,8 @@
   function dShort(s) { return +s.slice(8, 10) + '.' + +s.slice(5, 7); }
   function dFull(s) { return dShort(s) + '.' + s.slice(2, 4); }
   function phoneFmt(p) { return p ? p.slice(0, 3) + '-' + p.slice(3) : ''; }
+  /* the automatic reminder goes out by SMS; manual ones always by WhatsApp */
+  function autoVia(A) { return A && A.channel === 'wa' ? 'בוואטסאפ' : 'ב-SMS'; }
   function wa(phone, text) { return 'https://wa.me/972' + String(phone).replace(/^0/, '') + (text ? '?text=' + encodeURIComponent(text) : ''); }
   function first(name) { return String(name || '').split(' ')[0]; }
   function money(n) { return '₪' + Number(n || 0).toLocaleString('he-IL'); }
@@ -352,7 +354,7 @@
     var row = function (i, b, sm, btn) { return '<li>' + ic(i) + '<span><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</span>' + (btn || '') + '</li>'; };
     var B = function (attr, label) { return '<button class="ad-btn sm ghost" type="button" ' + attr + '>' + label + '</button>'; };
     return '<section class="ad-todo" aria-label="לטיפול היום"><h2>לטיפול היום</h2><ul>' +
-      row('bell', 'תזכורות למחר', !tm1.length ? 'אין תורים מחר' : auto ? nApp(tm1.length) + ' · יישלחו לבד בסביבות 17:00' : left ? left + ' לשליחה בוואטסאפ' : 'כל התזכורות נשלחו', tm1.length ? B('data-todo="remind"', auto || !left ? 'לצפייה' : 'שליחה') : '') +
+      row('bell', 'תזכורות למחר', !tm1.length ? 'אין תורים מחר' : auto ? nApp(tm1.length) + ' · יישלחו לבד ' + autoVia(S.settings.autoRemind) + ' בסביבות 17:00' : left ? left + ' לשליחה בוואטסאפ' : 'כל התזכורות נשלחו', tm1.length ? B('data-todo="remind"', auto || !left ? 'לצפייה' : 'שליחה') : '') +
       row('check', 'טרם אישרו הגעה', wait.length ? wait.slice(0, 3).map(function (a) { return '<button type="button" class="ad-link" data-appt="' + a.id + '">' + esc(first(a.name)) + '</button>'; }).join(', ') + (wait.length > 3 ? ' ועוד ' + (wait.length - 3) : '') : 'אין תורים שמחכים לאישור', '') +
       (n ? row('inbox', n === 1 ? 'תור חדש מהאתר' : n + ' תורים חדשים מהאתר', esc(S.news.slice(0, 2).map(function (a) { return first(a.name) + ' ' + (relDay(a.date) || dShort(a.date)) + ' ' + tm(a.startMin); }).join(', ')), B('data-todo="news"', 'לצפייה')) : '') +
       row('share', 'שעות פנויות השבוע', st.free ? (st.free === 1 ? 'שעה פנויה אחת' : st.free + ' שעות פנויות') + ' ב-7 הימים הקרובים' : 'אין שעות פנויות ב-7 הימים הקרובים', st.free ? B('data-heroshare', 'שיתוף') : '') + '</ul></section>';
@@ -718,7 +720,7 @@
     var past = isPast(a), conf = a.status === 'confirmed';
     var tags = (a.voucherCode ? '<span class="ad-tag pink">שובר ' + esc(a.voucherCode) + '</span>' : '') +
       (isNew(a) ? '<span class="ad-tag new">חדש</span>' : '') +
-      (a.reminderAt && conf && !past ? '<span class="ad-tag green">' + ic('check') + 'תזכורת נשלחה</span>' : '');
+      (a.reminderAt && conf && !past ? '<span class="ad-tag green">' + ic('check') + (a.reminderAuto ? 'תזכורת אוטומטית נשלחה' : 'תזכורת נשלחה') + '</span>' : '');
     var stt = !conf ? ['red', A_STATUS[a.status]] : past ? ['done', 'הסתיים'] : a.arrivedAt ? ['ok', 'אישרה הגעה'] : a.reminderAt || a.date <= addDays(S.today, 1) ? ['wait', 'טרם אישרה הגעה'] : ['set', 'נקבע'];
     var B = function (op, label, cls, i) { return '<button class="ad-btn sm ' + (cls || 'ghost') + '" type="button" data-op="' + op + '" data-id="' + a.id + '">' + (i ? ic(i) : '') + label + '</button>'; };
     /* quick = shown beside the row where there is a mouse (on hover); the same actions sit first in the menu for touch */
@@ -811,11 +813,12 @@
       function draw() {
         var sent = list.filter(function (a) { return a.reminderAt; }).length;
         body.innerHTML = !list.length ? '<p class="ad-empty ad-empty-big">אין תורים מחר 🌿</p>' :
-          '<p class="ad-rem-progress"><b>נשלחו ' + sent + ' מתוך ' + list.length + '</b>' + (sent === list.length ? ' · הכול נשלח ✓' : '') + '</p>' +
+          (S.settings && S.settings.autoRemind && S.settings.autoRemind.enabled ? '<p class="ad-hint">התזכורות האוטומטיות פועלות: בסביבות 17:00 הן יוצאות לבד ' + autoVia(S.settings.autoRemind) + ', ומה שנשלח מסומן כאן. אפשר עדיין לשלוח בוואטסאפ בלחיצה, והלקוחה לא תקבל תזכורת כפולה.</p>' : '') + '<p class="ad-rem-progress"><b>נשלחו ' + sent + ' מתוך ' + list.length + '</b>' + (sent === list.length ? ' · הכול נשלח ✓' : '') + '</p>' +
           '<div class="ad-rem-list">' + list.map(function (a) {
             return '<div class="ad-rem' + (a.reminderAt ? ' sent' : '') + '"><span class="tm">' + tm(a.startMin) + '</span><span class="who"><b>' + esc(a.name) + (a.arrivedAt ? ' <span class="ad-tag green">' + ic('check') + 'אישרה הגעה</span>' : '') + '</b><small>' + esc(a.serviceName) + ' · <span dir="ltr">' + phoneFmt(a.phone) + '</span></small></span>' +
               (a.reminderAt
-                ? '<span class="st">✓ נשלחה ' + sentTime(a.reminderAt) + '<button type="button" class="ad-link" data-unsent="' + a.id + '">ביטול סימון</button></span>'
+                ? '<span class="st">' + (a.reminderAuto ? (a.reminderVia === 'sms' ? '✓ נשלח SMS ' : '✓ נשלחה אוטומטית ') : '✓ נשלחה ') + sentTime(a.reminderAt) + '<button type="button" class="ad-link" data-unsent="' + a.id + '">ביטול סימון</button>' +
+                  (a.reminderAuto ? '<a class="ad-link" target="_blank" rel="noopener noreferrer" href="' + esc(wa(a.phone, templates(a)[REMINDER_KEY])) + '">גם בוואטסאפ</a>' : '') + '</span>'
                 : '<a class="ad-btn sm pink" target="_blank" rel="noopener noreferrer" data-send="' + a.id + '" href="' + esc(wa(a.phone, templates(a)[REMINDER_KEY])) + '">שליחה בוואטסאפ</a>') + '</div>';
           }).join('') + '</div><p class="ad-hint">כל לחיצה פותחת וואטסאפ עם התזכורת מוכנה (אפשר לערוך). לוחצים "שליחה" בוואטסאפ, חוזרים לכאן – והתור מסומן כ"נשלחה".</p>';
       }
@@ -1157,8 +1160,21 @@
   function hours() {
     loadSettings(true).then(function (r) {
       if (!r.ok) return failView(r, hours);
-      var c = JSON.parse(JSON.stringify(r.config));
-      var SECS = [['hrs', 'שעות קבלה', 'שעות התחלה לכל יום'], ['rules', 'כללי זימון', 'טווח, מינימום וביטולים'], ['texts', 'טקסטים ללקוחה', 'כתובת, הכנה ומדיניות']];
+      var c = JSON.parse(JSON.stringify(r.config)), A = r.autoRemind || {};
+      var SECS = [['hrs', 'שעות קבלה', 'שעות התחלה לכל יום'], ['rules', 'כללי זימון', 'טווח, מינימום וביטולים'], ['texts', 'טקסטים ללקוחה', 'כתובת, הכנה ומדיניות'], ['wa', 'תזכורות', 'תזכורת אוטומטית ב-SMS']];
+      function autoCard() {
+        var st = !A.configured ? '<span class="ad-pill">עוד לא מחובר</span>' : A.enabled ? '<span class="ad-pill on">פועל</span>' : '<span class="ad-pill">כבוי</span>';
+        var L = A.last, last = L ? 'ריצה אחרונה: ' + sentTime(L.at) + ' · נשלחו ' + L.sent + ' מתוך ' + L.total + (L.already ? ' (' + L.already + ' כבר קיבלו תזכורת)' : '') + (L.failed && L.failed.length ? ' · לא נשלחו: ' + L.failed.map(function (x) { return x.name; }).join(', ') : '') : '';
+        return '<div id="auto-rem"><div class="ad-card-h"><h2>תזכורות אוטומטיות ' + autoVia(A) + '</h2>' + st + '</div>' +
+          '<p class="ad-hint">כל יום בסביבות 17:00 נשלחת תזכורת ' + autoVia(A) + ' לכל לקוחה שיש לה תור מחר, עם קישור לאישור הגעה, להזזה או לביטול. לקוחה שכבר קיבלה תזכורת בוואטסאפ בלחיצה לא תקבל שוב.</p>' +
+          '<p class="ad-hint">תזכורת ידנית בוואטסאפ נשארת כמו שהיא: מ"תזכורות למחר" ביומן.</p>' +
+          '<label class="ad-check ad-switch"><input type="checkbox" id="ar-on"' + (A.enabled ? ' checked' : '') + (A.configured ? '' : ' disabled') + '> שליחה אוטומטית כל יום</label>' +
+          '<p class="ad-hint" data-mt="12">ככה תיראה ההודעה:</p><p class="ad-share-text">' + esc(A.preview || '') + '</p>' +
+          (A.configured
+            ? '<div class="ad-row" data-mt="12"><div><label for="ar-phone">הודעת ניסיון למספר</label><input id="ar-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="05X-XXXXXXX"></div><button class="ad-btn ghost" type="button" id="ar-test">שליחת ניסיון</button><button class="ad-btn ghost" type="button" id="ar-now">לשלוח עכשיו את התזכורות של מחר</button></div>'
+            : '<p class="ad-tip">כדי להפעיל צריך לחבר חשבון SMS (019 SMS) של ' + 'דבי' + ': שם משתמש, טוקן ושם שולח, בהגדרות השרת. עד אז אפשר להמשיך לשלוח תזכורות בלחיצה, מ"תזכורות למחר" ביומן.</p>') +
+          (last ? '<p class="ad-hint" data-mt="12">' + esc(last) + '</p>' : '') + '</div>';
+      }
       if (!SECS.some(function (s) { return s[0] === S.hsec; })) S.hsec = 'hrs';
       function drawHours() {
         document.getElementById('hours-box').innerHTML = c.hours.map(function (list, d) {
@@ -1184,7 +1200,7 @@
           '<div><label for="t-address">כתובת</label><input id="t-address" maxlength="600" value="' + esc(c.texts.address) + '"></div>' +
           '<div data-mt="10"><label for="t-prep">לפני שמגיעים</label><textarea id="t-prep" maxlength="600" rows="3">' + esc(c.texts.prep) + '</textarea></div>' +
           '<div data-mt="10"><label for="t-policy">מדיניות ביטול</label><textarea id="t-policy" maxlength="600" rows="3">' + esc(c.texts.policy) + '</textarea></div>') +
-        '</div></div>');
+        pane('wa', autoCard()) + '</div></div>');
       drawHours();
       var stateEl = document.getElementById('cfg-state'), timer = null, busy = false, again = false;
       function state(kind, text) { stateEl.className = 'ad-autosave ' + kind; stateEl.querySelector('span').textContent = text; }
@@ -1226,10 +1242,37 @@
         }
         if (del) { var p = del.dataset.del.split(':'); c.hours[+p[0]].splice(+p[1], 1); drawHours(); queue(true); return; }
         if (add) return addTime(+add.dataset.add);
+        if (e.target.id === 'ar-test') {
+          var ph = document.getElementById('ar-phone').value;
+          if (!ph.replace(/\D/g, '')) { toast('הקלידי מספר טלפון'); return; }
+          e.target.disabled = true;
+          api('remindTest', { phone: ph }).then(function (x) { e.target.disabled = false; toast(x.ok ? 'נשלחה הודעת ניסיון ✓' : errMsg(x) + (x.detail ? ' (' + x.detail + ')' : '')); });
+          return;
+        }
+        if (e.target.id === 'ar-now') {
+          e.target.disabled = true;
+          api('remindNow', {}).then(function (x) {
+            e.target.disabled = false;
+            if (!x.ok) return toast(errMsg(x));
+            toast(!x.total ? 'אין תורים מחר' : 'נשלחו ' + x.sent + ' תזכורות' + (x.already ? ', ' + x.already + ' כבר קיבלו' : '') + (x.failed.length ? ', ' + x.failed.length + ' נכשלו' : ''));
+            S.settings = null; hours();
+          });
+          return;
+        }
         if (e.target.id === 'copy-sun') { for (var d = 1; d <= 4; d++) c.hours[d] = c.hours[0].slice(); drawHours(); queue(true); }
       });
       main().addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset.in != null) { e.preventDefault(); addTime(+e.target.dataset.in); } });
-      main().addEventListener('input', function (e) { if (e.target.dataset.in == null && e.target.closest('.ad-set-pane')) queue(); });
+      main().addEventListener('input', function (e) { if (e.target.dataset.in == null && e.target.closest('.ad-set-pane') && !e.target.closest('#auto-rem')) queue(); });
+      main().addEventListener('change', function (e) {
+        if (e.target.id !== 'ar-on') return;
+        var on = e.target.checked; e.target.disabled = true;
+        api('autoRemind', { enabled: on }).then(function (x) {
+          e.target.disabled = false;
+          if (!x.ok) { e.target.checked = !on; return toast(errMsg(x)); }
+          A.enabled = on; S.settings = null; toast(on ? 'התזכורות האוטומטיות הופעלו ✓' : 'התזכורות האוטומטיות כובו');
+          var p = document.querySelector('#auto-rem .ad-pill'); if (p) { p.textContent = on ? 'פועל' : 'כבוי'; p.classList.toggle('on', on); }
+        });
+      });
     });
   }
 
@@ -2032,7 +2075,7 @@
         rules: ['sliders', 'עד ' + c.horizonDays + ' ימים קדימה · לפחות ' + (c.minLeadMin / 60) + ' שעות מראש · ביטול עצמי עד ' + c.cancelWindowH + ' שעות לפני'],
         texts: ['doc', c.texts.address ? 'כתובת: ' + c.texts.address : 'עוד לא הוזנה כתובת']
       };
-      if (SETS.wa) { var A = r.autoRemind || {}; st.wa = ['bell', !A.configured ? 'עוד לא מחובר. בינתיים שולחים מ"תזכורות למחר" ביומן' : A.enabled ? 'פועל · נשלחות לבד כל יום בסביבות 17:00' : 'כבוי']; }
+      if (SETS.wa) { var A = r.autoRemind || {}; st.wa = ['bell', !A.configured ? 'עוד לא מחובר. בינתיים שולחים מ"תזכורות למחר" ביומן' : A.enabled ? 'פועל · נשלחות לבד ' + autoVia(A) + ' כל יום בסביבות 17:00' : 'כבוי']; }
       setMain('<div class="ad-setgrid">' + Object.keys(SETS).filter(function (id) { return st[id]; }).map(function (id) {
         return '<button type="button" class="ad-setcard" data-set="' + id + '"><span class="ic">' + ic(st[id][0]) + '</span><span class="w"><b>' + SETS[id][0] + '</b><small>' + esc(st[id][1]) + '</small></span><span class="go">' + ic('next') + '</span></button>';
       }).join('') + '<div class="ad-setcard static"><span class="ic">' + ic('ext') + '</span><span class="w"><b>עמוד הזימון</b><small dir="ltr">' + esc(url.replace(/^https?:\/\//, '')) + '</small></span>' +

@@ -1465,3 +1465,12 @@ button.ad-setcard:hover { border-color: #cfcac0; box-shadow: var(--sh2); }
 .ad-setcard.static small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ad .ad-panel .ad-pn-ops .ad-btn { flex: 1 1 auto !important; padding-inline: 10px; white-space: nowrap; }
 .ad .ad-panel .ad-cl-foot .ad-btn { flex: 1 1 0 !important; white-space: nowrap; }
+
+/* ===== Admin: automatic SMS reminders card (same rules as the booking-system product) ===== */
+.ad-card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.ad-card-h h2 { margin-bottom: 0; }
+.ad-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; background: #efece6; color: var(--muted); font: 700 13px/1 var(--sans); }
+.ad-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #a9a59c; }
+.ad-pill.on { background: #e3f0e1; color: #3d6b38; }
+.ad-pill.on::before { background: #4f8a49; }
+.ad-switch { min-height: 44px; }
