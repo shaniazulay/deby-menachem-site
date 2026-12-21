@@ -1249,3 +1249,219 @@ button.ad-cell:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(
 .ad h1, .ad h2, .ad h3, .ad-week strong, .ad-gift .top em { font-weight: 600; }
 .ad-stats b, .ad-kpis b, .ad-big b, .ad-cl-k b, .ad-mday .n, .ad-sday b, .ad-appt .av, .ad-cl-head .av { font-weight: 600; }
 .ad-ph h1, .ad-login h1, .ad-next h2 { letter-spacing: -.01em; }
+
+/* ============================================================
+   Admin ux2 (21/12/2026): calendar first, one appointment panel, new appointment from the client,
+   clients screen, a week that fits, six direct tabs + one settings screen.
+   ============================================================ */
+/* search + "new appointment" at the top of every screen; on phones the search is in the header and the + floats */
+.ad-topact { display: contents; }
+@media (min-width: 701px) {
+  .ad-topact { display: flex; align-items: center; gap: 10px; position: absolute; inset-inline-end: 28px; top: 36px; }
+  .ad-topact .ad-find-btn { position: static; }
+  .ad-topact #new-appt { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px; border-radius: 12px; }
+}
+@media (min-width: 1024px) { .ad-topact { inset-inline-end: 40px; top: 44px; } }
+
+/* settings: cards with the current state, and an inner screen with a way back */
+.ad-crumbs { display: flex; align-items: center; gap: 8px; }
+.ad-crumbs button { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 8px; margin-inline-start: -4px; border-radius: 10px; background: var(--surface); border: 1px solid #e2ded6; box-shadow: var(--sh1); font: 600 14px/1 var(--sans); letter-spacing: 0; color: var(--sage-dark); cursor: pointer; }
+.ad-crumbs button:hover { border-color: #cfcac0; }
+.ad-crumbs button .i { width: 16px; height: 16px; }
+.ad-setgrid { display: grid; gap: 12px; }
+@media (min-width: 900px) { .ad-setgrid { grid-template-columns: 1fr 1fr; } }
+.ad-setcard { display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; padding: 18px 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--hair); box-shadow: var(--sh1); color: var(--ink); text-align: start; transition: box-shadow .2s, border-color .2s; }
+button.ad-setcard { cursor: pointer; }
+button.ad-setcard:hover { border-color: #cfcac0; box-shadow: var(--sh2); }
+.ad-setcard .ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--sagetint); color: var(--sage-dark); }
+.ad-setcard .ic .i { width: 22px; height: 22px; }
+.ad-setcard .go { flex: none; color: var(--muted); }
+.ad-setcard .go .i { width: 18px; height: 18px; }
+.ad-setcard .w { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ad-setcard b { font: 600 17px/1.2 var(--sans); }
+.ad-setcard small { font: 400 14px/1.45 var(--sans); color: var(--muted); overflow-wrap: anywhere; }
+.ad-setcard.static { flex-wrap: wrap; }
+.ad-setcard .o { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-setcard .o .ad-btn { display: inline-flex; align-items: center; gap: 6px; }
+.ad-set-nav { display: none !important; }
+.ad .ad-set { display: block; }
+
+/* clients */
+.ad-cfilters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.ad-cf { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid #e2ded6; font: 600 14px/1 var(--sans); color: var(--ink2); cursor: pointer; }
+.ad-cf i { font-style: normal; font-weight: 400; color: var(--muted); }
+.ad-cf[aria-pressed="true"] { background: var(--sage); border-color: var(--sage); color: #fff; }
+.ad-cf[aria-pressed="true"] i { color: rgba(255, 255, 255, .8); }
+.ad-clist { background: var(--surface); border: 1px solid var(--hair); border-radius: 20px; box-shadow: var(--sh1); overflow: hidden; }
+.ad-chead, .ad-crow .m { display: grid; grid-template-columns: minmax(0, 2.1fr) 1fr .7fr 1fr 1.2fr; gap: 12px; align-items: center; }
+.ad-chead { padding: 12px 18px; padding-inline-end: 150px; background: #fbfaf7; border-bottom: 1px solid var(--hair); font: 600 12.5px/1 var(--sans); color: var(--muted); }
+.ad-crow { display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--hair); }
+.ad-crow:last-child { border-bottom: 0; }
+.ad-crow:hover { background: #fbfaf7; }
+.ad-crow .m { flex: 1; min-width: 0; padding: 12px 0; text-align: start; font: 400 15px/1.3 var(--sans); color: var(--ink); cursor: pointer; }
+.ad-crow .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ad-crow .av { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--sagetint); color: var(--sage-dark); font: 600 16px/1 var(--sans); }
+.ad-crow .w { display: grid; gap: 3px; min-width: 0; }
+.ad-crow .w b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; }
+.ad-crow .w b i { font-style: normal; }
+.ad-crow .w small { font-size: 13px; color: var(--muted); text-align: start; }
+.ad-crow .c small { display: none; }
+.ad-crow .o { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: 122px; }
+.ad-crow .o .ad-btn:not(.ico) { display: inline-flex; align-items: center; gap: 4px; }
+.ad-crow .o .ad-btn.ico { display: inline-grid; place-items: center; }
+@media (max-width: 700px) {
+  .ad-chead { display: none; }
+  .ad-crow { padding: 0 12px; }
+  .ad-crow .m { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ad-crow .c.vis, .ad-crow .c.tot, .ad-crow .c.nx { display: none; }
+  .ad-crow .c.last { padding-inline-start: 50px; font-size: 13px; color: var(--muted); }
+  .ad-crow .c small { display: inline; }
+  .ad-crow .o { width: auto; }
+}
+
+/* calendar: the day first, and beside it the next appointment, what to handle today and four numbers */
+.ad-cal2.has-rail { display: grid; gap: 16px; }
+.ad-cal2 > #cal-body { min-width: 0; }
+.ad-rail { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.ad-rail .ad-kpis { grid-template-columns: 1fr 1fr; }
+@media (min-width: 701px) and (max-width: 1179px) {
+  .ad-cal2.has-rail .ad-rail { order: -1; grid-template-columns: 1fr 1fr; }
+  .ad-rail .ad-kpis { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1180px) {
+  .ad-cal2.has-rail { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .ad-rail { position: sticky; top: 16px; }
+  .ad-news.railed { display: none; }
+}
+.ad-next2 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border-radius: 18px; color: #fff; background: var(--hero); background-image: radial-gradient(120% 130% at 100% 0, var(--hero-glow), transparent 58%); box-shadow: var(--sh2); }
+.ad-next2 .w { flex: 1 1 150px; min-width: 0; display: grid; gap: 3px; }
+.ad-next2 .k { font: 600 12.5px/1.25 var(--sans); opacity: .88; }
+.ad-next2 .n { font: 600 19px/1.2 var(--sans); overflow-wrap: anywhere; }
+.ad-next2 .n button { font: inherit; color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45); text-underline-offset: 4px; cursor: pointer; }
+.ad-next2 .d { font: 400 13.5px/1.35 var(--sans); opacity: .92; }
+.ad-next2 .o { flex: none; display: flex; align-items: center; gap: 8px; }
+.ad-next2 .o .ad-btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, .16); border: 0; box-shadow: none; color: #fff; }
+.ad-next2 .o .ad-btn.ico { display: inline-grid; place-items: center; background: #fff; color: var(--hero); }
+.ad-next2 .o .ad-btn.on { background: rgba(255, 255, 255, .36); }
+.ad-next2 .ad-next-bar { flex: 1 1 100%; }
+.ad-next2.none { background: var(--surface); background-image: none; color: var(--ink); border: 1px solid var(--hair); box-shadow: var(--sh1); }
+.ad-next2.none .o .ad-btn { background: var(--surface); border: 1px solid #e2ded6; color: var(--ink2); }
+.ad-todo { padding: 16px 18px 8px; border-radius: 18px; background: var(--surface); border: 1px solid var(--hair); box-shadow: var(--sh1); }
+.ad-todo h2 { margin-bottom: 6px; font: 600 15px/1.2 var(--sans); color: var(--ink); }
+.ad-todo ul { margin: 0; padding: 0; list-style: none; }
+.ad-todo li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--hair); }
+.ad-todo li:first-child { border-top: 0; }
+.ad-todo li > .i { flex: none; width: 18px; height: 18px; color: var(--sage-dark); }
+.ad-todo li > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ad-todo b { font: 600 14px/1.3 var(--sans); }
+.ad-todo small { font: 400 13px/1.4 var(--sans); color: var(--muted); }
+.ad-todo .ad-link { font-size: 13px; }
+.ad-news { padding: 10px 14px; font-size: 14.5px; }
+.ad-appt[data-aid] { cursor: pointer; }
+.ad-appt[data-aid]:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+
+/* week / month: arrows, range and the tools in one row; the legend under the table */
+.ad-weeknav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.ad-weeknav .ad-week { position: static; margin: 0; padding: 0; background: none; }
+.ad-weeknav .ad-week-tools { margin: 0; flex-wrap: wrap; gap: 8px; }
+.ad-weeknav #block-mode { display: inline-flex; align-items: center; gap: 6px; }
+@media (min-width: 701px) { .ad-weeknav .ad-week-tools { margin-inline-start: auto; } }
+.ad-grid th .cnt { display: block; margin-top: 3px; font: 400 11.5px/1.2 var(--sans); color: var(--muted); }
+.ad-grid-wrap + .ad-legend { margin: 12px 0 0; }
+
+/* income: "today and this week" shows here on phones, where the calendar no longer carries the four numbers */
+.ad-rep-today { display: none; }
+
+@media (max-width: 700px) {
+  .ad-calwrap { display: flex; flex-direction: column; }
+  .ad-calwrap > .ad-bar, .ad-calwrap > .ad-cal2, .ad-calwrap .ad-rail { display: contents; }
+  .ad-calwrap .ad-seg { order: 1; margin-bottom: 12px; }
+  .ad-calwrap .ad-next2 { order: 2; margin-bottom: 12px; }
+  .ad-calwrap #cal-nav { order: 3; }
+  .ad-calwrap .ad-bar-end { order: 4; margin-bottom: 12px; }
+  .ad-calwrap .ad-blockbar { order: 5; }
+  .ad-calwrap .ad-news { order: 6; }
+  .ad-calwrap #cal-body { order: 7; }
+  .ad-calwrap .ad-todo, .ad-calwrap .ad-rail .ad-kpis { display: none; }
+  .ad-seg [data-view="list"] { order: -1; }
+  .ad-next2 { padding: 12px 14px; border-radius: 16px; }
+  .ad-next2 .n { font-size: 17px; }
+  .ad-weeknav .ad-week { width: 100%; justify-content: space-between; }
+  .ad-weeknav .ad-week-tools { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ad-weeknav .ad-week-tools > * { min-width: 0; padding-inline: 6px; font-size: 13.5px; justify-content: center; }
+  .ad-weeknav .ad-week-tools .ad-hint-inline { grid-column: 1 / -1; }
+  .ad-weeknav .ad-jump { position: relative; height: 44px; border-radius: 12px; background: var(--surface); border: 1px solid #e2ded6; box-shadow: var(--sh1); font-weight: 600 !important; color: var(--ink2) !important; }
+  .ad-weeknav .ad-jump input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .ad-rep-today { display: block; margin-bottom: 16px; }
+  .ad-rep-today h2 { margin-bottom: 8px; font: 600 15px/1.2 var(--sans); color: var(--muted); }
+  .ad-toast.act { flex-wrap: wrap; justify-content: center; }
+}
+
+/* the appointment panel: a side panel on a computer, a sheet from the bottom on a phone */
+.ad-pn-when { display: grid; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #fbfaf7; border: 1px solid var(--hair); }
+.ad-pn-when b { font: 600 17px/1.3 var(--sans); }
+.ad-pn-when span, .ad-pn-when p { font: 400 14.5px/1.45 var(--sans); color: var(--ink2); }
+.ad-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ad-steps li { display: grid; gap: 7px; font: 600 12.5px/1.2 var(--sans); color: var(--muted); text-align: center; }
+.ad-steps li::before { content: ""; height: 5px; border-radius: 3px; background: #e7e3db; }
+.ad-steps li.cur { color: var(--ink); }
+.ad-steps li.cur::before { background: var(--pink); }
+.ad-steps li.done::before { background: var(--sage); }
+.ad-pn-ops, .ad-pn-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-pn-ops .ad-btn, .ad-pn-more .ad-btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.ad-panel .ad-btn.on { background: var(--sagetint); border-color: var(--sage); color: var(--sage-dark); }
+.ad-panel .ad-cl-foot .ad-btn { padding-inline: 10px; }
+@media (max-width: 700px) {
+  .ad dialog.ad-drawer.ad-panel { inset: auto 0 0 0; width: 100vw; height: auto; max-height: 92vh; max-height: 92dvh; border-radius: 22px 22px 0 0; overflow: auto; }
+  .ad-panel .ad-drawer-in { min-height: 0; }
+}
+
+/* new appointment: 1 client, 2 treatment, 3 when */
+.ad dialog.ad-dlg-new { padding-bottom: 0; }
+.ad-na { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ad-na + .ad-na { padding-top: 14px; border-top: 1px solid var(--hair); }
+.ad-na legend { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 0; font: 600 16px/1.2 var(--sans); color: var(--ink); }
+.ad-na legend i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sagetint); color: var(--sage-dark); font: 700 13px/1 var(--sans); }
+.ad-na-sug { display: grid; margin-top: 6px; border: 1px solid #e2ded6; border-radius: 14px; background: #fff; box-shadow: var(--sh1); overflow: hidden; }
+.ad-na-sug[hidden] { display: none; }
+.ad-na-sug button { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--hair); text-align: start; font: 400 15px/1.2 var(--sans); color: var(--ink); cursor: pointer; }
+.ad-na-sug button:first-child { border-top: 0; }
+.ad-na-sug button:hover, .ad-na-sug button:focus-visible { background: var(--sagetint); }
+.ad-na-sug b { font-weight: 600; }
+.ad-na-sug span { color: var(--muted); }
+.ad-na-sug small { margin-inline-start: auto; font-size: 13px; color: var(--muted); }
+.ad-na-sug .new { font-weight: 600; color: var(--sage-dark); }
+.ad-na-sug .new .i { width: 16px; height: 16px; }
+.ad-na-svc { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ad-na-svc button { display: grid; gap: 3px; align-content: start; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #e2ded6; background: #fff; text-align: start; color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s; }
+.ad-na-svc button b { font: 600 15px/1.25 var(--sans); }
+.ad-na-svc button span { font: 400 13px/1.3 var(--sans); color: var(--muted); }
+.ad-na-svc button small { font: 600 12px/1.3 var(--sans); color: var(--pink); }
+.ad-na-svc button small:empty { display: none; }
+.ad-na-svc button:hover { border-color: #cfcac0; }
+.ad-na-svc button[aria-checked="true"] { border-color: var(--sage); background: var(--sagetint); }
+.ad-na-q { margin-top: 2px; font: 600 13px/1 var(--sans); color: var(--muted); }
+.ad-na-days .ad-chip { direction: rtl; }
+.ad-chip.pick.taken { background: #f1efea; color: var(--muted); text-decoration: line-through; cursor: not-allowed; opacity: .8; }
+.ad-chip.pick.taken:hover { border-color: transparent; }
+.ad-na-sum { padding: 10px 14px; border-radius: 12px; background: #fbfaf7; border: 1px solid var(--hair); font: 600 14.5px/1.45 var(--sans); color: var(--ink); }
+.ad-na-sum:empty { display: none; }
+.ad-dlg-new .ad-dlg-btns { position: sticky; bottom: 0; z-index: 2; margin: 0 -26px; padding: 12px 26px 18px; background: #fff; border-top: 1px solid var(--hair); }
+
+/* beside the rail the day is narrower: the row's actions go under the name instead of squeezing it */
+@media (min-width: 1180px) {
+  .ad-cal2.has-rail .ad-appt { grid-template-columns: 64px 1fr; }
+  .ad-cal2.has-rail .ad-appt .ops { grid-column: 2; justify-content: flex-start; padding-top: 10px; border-top: 1px solid var(--hair); }
+  .ad-cal2.has-rail .ad-appt .qk { order: 9; margin-inline-start: auto; }
+}
+/* the new-bookings notice stays short on a phone */
+@media (max-width: 700px) {
+  .ad-news { gap: 8px 10px; }
+  .ad-news > span:first-of-type { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ad-news .ad-row .ad-btn { height: 38px; }
+}
+.ad-grid th.today .cnt { color: inherit; opacity: .85; }
+.ad-setcard.static .w { flex: 1 1 150px; }
+.ad-setcard.static small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad .ad-panel .ad-pn-ops .ad-btn { flex: 1 1 auto !important; padding-inline: 10px; white-space: nowrap; }
+.ad .ad-panel .ad-cl-foot .ad-btn { flex: 1 1 0 !important; white-space: nowrap; }
